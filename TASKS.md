@@ -1,0 +1,137 @@
+# TASKS
+
+Rule: finish one milestone, run it, hand over a manual test checklist, and **wait for owner approval**
+before starting the next one.
+
+Legend: `[x]` done, `[ ]` to do.
+
+## Milestone 1: Project setup (done and approved 2026-11-19)
+
+- [x] Vite + TypeScript + Phaser 4 project
+- [x] Docs: README.md, CLAUDE.md, GAME_DESIGN.md, TASKS.md
+- [x] Folder structure (`scenes/`, `objects/`, `systems/`, `art/`, `ui/`, `utils/`)
+- [x] Responsive canvas (Phaser `Scale.EXPAND`, base 720 x 1080, portrait and landscape)
+- [x] Bundled Fredoka font, loaded before the first frame
+- [x] Placeholder art drawn in code: Milo, cup, road, sidewalks, skyline, clouds
+- [x] Basic game loop: scrolling road with parallax, running Milo, distance counter
+- [x] Touch input (left / right half, multi-touch safe) and keyboard input (Arrows, A / D)
+- [x] Linear tilt preview so input is visible (real physics comes in Milestone 3)
+- [x] Scene flow: Home -> Game -> Game Over -> Game (restart) / Home
+- [x] Debug mode `?debug=1` (FPS, input, tilt, END button) to reach Game Over before Milestone 2
+- [x] Unit tests for pure logic (input direction stack, seeded random)
+- [x] Static build for Cloudflare Pages (`dist/`, relative base, cache headers)
+
+Verified: typecheck, 13 unit tests, production build, browser check at 375 x 812, 390 x 844, 1024 x 768
+and 1280 x 720 with 0 console errors. Touch was verified with mouse events and mobile emulation; a real
+phone still needs a manual pass.
+
+## Milestone 2: Core movement (done and approved 2026-11-19)
+
+- [x] Auto-running courier with a distance-based speed curve (5.5 m/s rising toward 13 m/s)
+- [x] Side-scrolling road driven by distance
+- [x] Obstacle base class and distance-based planner (seeded, introduces each type once, no triple repeats)
+- [x] Placeholder versions of all 8 obstacles (Milo hops, dips, leaps, weaves and ducks; no cup effects yet)
+- [x] Collision detection: swept 1D zones against Milo's body and cup (enter, stay, exit)
+- [x] Game over on major collision: manhole landing over 45 deg, car door without ducking (CUP DROPPED!)
+- [x] Fail beat: cup flies, Milo skids, Game Over after 0.65 s
+- [x] Restart system under 1 second, input guard on Game Over (kept from Milestone 1)
+- [x] Debug: hit zone outlines, next obstacle, `&only=<type>`
+
+Verified: typecheck, 37 unit tests, production build, 0 console errors at 60 fps. Scripted runs:
+no input passes every obstacle and fails at the first car door (373 m, about 59 s); following the
+right-pad hint passes 3 doors in a row; manhole passes level and drops the cup at 60 deg either way;
+each type checked at its contact moment at 390 x 844 and 1280 x 720. Real phone still needs a
+manual pass.
+
+## Milestone 3: Coffee balance (done and approved 2026-11-19)
+
+- [x] Damped-spring cup tilt with a running drift (GAME_DESIGN section 5), tuned with simulated players
+- [x] Coffee level system and spill rate
+- [x] World-level coffee surface that keeps its volume, with slosh, ripples and foam bubbles
+- [x] Spill splash particles (pour from the low rim, burst on impacts)
+- [x] Coffee meter UI under the distance (red and pulsing under 25%)
+- [x] Game over when coffee is empty (SPILLED!)
+- [x] Per-obstacle cup effects for all 8 obstacles (GAME_DESIGN section 6)
+- [x] Dog and car door rules check the press (hold left / hold right), so drift cannot make them impossible
+- [x] Balance scoring hooks: PERFECT +10 and STEADY +3 bonus meters; score = meters + bonus
+- [x] Fix: leaning back pushes the cup forward so it no longer swings over Milo's face
+
+Verified: typecheck, 55 unit tests, production build, 0 console errors. Simulated players through
+the real game: idle dies at the first car door (about 60 s), novice 73 to 91 s, tapper 155 to 193 s,
+perfect bot about 250 s; the bot passes every door and dog. Visual checks at 390 x 844: level
+coffee at -70 to +41 deg, pour and burst particles, perched bird, dog hit, red meter, SPILLED!
+screen. Real phone still needs a manual pass.
+
+## Milestone 4: Feel and juice (done and approved 2026-11-19)
+
+- [x] Squash and stretch: running bounce, stretch in the air, springy punch on landings and hits, cone wobble
+- [x] Screen shake (impacts, leap landings, cup dropped)
+- [x] Floating feedback text (PERFECT, STEADY, SO CLOSE, -20%, BONK!, 100 m!) and the COMBO x3 banner
+- [x] Combo system (x2 to x5, badge next to the distance, breaks on impacts and spill)
+- [x] Near-miss detection (late press for dog and door, manhole landing just under the limit)
+- [x] Synthesized sound effects (spill, splash, thud, chimes, combo, milestone, bark, alert, crash, game over, steps)
+- [x] Synthesized music loop (ducks on Game Over)
+- [x] Haptics where supported
+- [x] Balance tweaks found while testing: speed bump STEADY window (12 deg), combo grace after pad hints
+
+Verified: typecheck, 62 unit tests, production build, 0 console errors or warnings at 60 fps.
+Audio context runs after the first key press and the music plays; every effect fired during a
+scripted run. Simulated players: novice x1, tapper x2 to x4, bot x5; a late press on dog and door
+gives SO CLOSE. Shake and squash confirmed at runtime; screenshots of every feedback word, the
+banner and the badge at 390 x 844. Sound was checked by API only (headless browser): it still
+needs a listen on real speakers and a phone.
+
+## Milestone 5: Retention systems (done and approved 2026-11-19)
+
+- [x] Local best score (LocalStorage, safe when storage is blocked) and "You were X m from your best"
+- [x] Wave difficulty: easy, moderate, recovery, hard; quick pairs; gaps shrink per cycle
+- [x] Daily challenge (local-date seed, separate best, Home badge, DAILY tag, dated share line)
+- [x] Coffee refill drip (cafe awning, catch it level), only in Recovery waves
+- [x] 100 m flags with confetti, and NEW BEST! with 0.8 s slow motion (once per run)
+- [x] Environment progression (6 environments: sky, tint, lighting, road, weather, decor, music, obstacle focus)
+- [x] Share result: text plus a 1080 x 1080 image card (Web Share API, clipboard fallback)
+- [x] Home: best, Daily button, sound toggle, settings, credits and support link
+- [x] Settings: sound, music, reset best (two taps), credits, support (when the link is set)
+- [x] Pause button after the first finished run (also Esc or P), Pause overlay with RESUME and HOME
+- [ ] Owner to provide: public game URL (optional) and the Support link (`LINKS` in src/config.ts)
+
+Verified: typecheck, 84 unit tests, production build, 0 console errors or warnings, 60 fps in the
+rain. Scripted checks: best saved and shown, gap line, daily route identical twice and normal runs
+different, settings saved and reset works, pause freezes the run and taps on the pause button are
+not balance input, share sends text and the PNG card (clipboard fallback works), all 6
+environments render. Simulated players with waves and refills: idle 55 s, novice 66 to 85 s,
+tapper 192 to 207 s (combo x3 to x5), bot 400 s plus through all environments. Real Web Share
+sheet, real phone and sound still need a manual pass.
+
+## Milestone 6: Polish and QA (done 2026-11-19, live)
+
+- [x] Mobile responsiveness: phone portrait and landscape, small Android, tablet portrait and landscape
+  (Home buttons stack or sit side by side by available room; cards grow up to 1.3x on wide screens)
+- [x] Hi-DPI crispness: render scale up to 2x with camera zoom; sharp text and vector graphics
+- [x] Performance pass: 0.3 ms logic per frame, no object, tween or memory growth in real time
+- [x] Accessibility basics: reduced motion, contrast, larger tap area for small links, keys for every action, ARIA label
+- [x] Error handling: blocked storage, blocked audio, Canvas fallback, lost WebGL context notice, start failure notice
+- [x] Auto-pause when the tab or app is hidden mid-run
+- [x] Playtest checklist (PLAYTEST.md)
+- [x] Production build 1.0.0 (about 460 KB gzipped), Open Graph tags, `npm run deploy`
+- [x] Cloudflare Pages deploy (approved by the owner): https://dont-spill-the-coffee.pages.dev
+  (live check on an emulated iPhone: Home ready in 2.5 s over the internet, run and Game Over work,
+  share line uses the live URL, assets cached immutable, HTML revalidated, 0 console errors)
+- [ ] Owner: real-device pass with PLAYTEST.md, sound check, support link
+
+Verified: typecheck, 84 unit tests, production build, 0 console errors or warnings. Emulated
+iPhone (390 x 844 at 3x, touch): canvas 1152 x 2493, real touch tap and hold work, Home ready in
+225 ms locally. Layouts checked at 360 x 640, 390 x 844, 768 x 1024, 1024 x 768 and 844 x 390.
+Canvas renderer runs at 56 fps; lost WebGL shows and clears the notice; reduced motion has no
+shake; hiding the page mid-run opens Pause (also on the first run).
+
+## Backlog (after 1.0)
+
+- Draw code textures at 2x for fully sharp art on high-DPI phones
+- Texture atlas for the code-drawn art (fewer texture switches)
+- Open Graph image once the public URL is known
+- Shopping cart and cardboard box obstacles
+
+## Not in scope (unless the owner asks)
+
+- Ads, login, leaderboards, IAP, skins, multiplayer, backend, story, achievements, analytics

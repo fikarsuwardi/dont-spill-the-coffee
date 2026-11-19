@@ -1,0 +1,66 @@
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: #a8d8f0;
+}
+
+body {
+  /* One-thumb game: no scrolling, zooming, text selection, callouts or tap flashes. */
+  touch-action: none;
+  overscroll-behavior: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+  font-family: 'Fredoka', system-ui, sans-serif;
+}
+
+#game {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+}
+
+#notice {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  padding: 24px;
+  background: rgba(31, 36, 48, 0.85);
+  color: #ffffff;
+  font-size: 22px;
+  font-weight: 600;
+  text-align: center;
+}
+
+#notice[hidden] {
+  display: none;
+}
+
+#notice button {
+  font: inherit;
+  font-weight: 700;
+  padding: 14px 32px;
+  border: 4px solid #1f2430;
+  border-radius: 999px;
+  background: #ff6b35;
+  color: #ffffff;
+  cursor: pointer;
+}
+
+noscript {
+  display: block;
+  padding: 24px;
+  color: #1f2430;
+  font-size: 20px;
+  text-align: center;
+}

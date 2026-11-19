@@ -1,0 +1,100 @@
+# Project Rules
+
+- This is a standalone browser game project.
+- Use TypeScript and Phaser.
+- Keep the game mobile-first and desktop-compatible.
+- Use English for all player-facing text.
+- Keep the first-time user experience under 3 seconds before gameplay.
+- Do not add backend, login, analytics, ads, or payments unless explicitly requested.
+- Use placeholder assets first.
+- Do not use copyrighted assets.
+- Build in small milestones.
+- After each milestone, run the project and provide a manual test checklist.
+- Do not proceed to the next milestone without explicit approval.
+- Preserve these rules during context compaction.
+
+## Additional rules
+
+- Never use em dashes or en dashes anywhere (code, comments, docs, UI text, commit messages).
+- Chat with the owner (Fikar) in Bahasa Indonesia. Code, comments, docs and in-game text stay in English.
+- Work only inside this folder. Do not create or modify any other project.
+- Initial download must stay under 3 MB. No runtime requests to third-party servers.
+- Never use copyrighted characters, music, logos or assets. Audio is synthesized with Web Audio.
+
+## Stack
+
+- Phaser 4.2 (WebGL), TypeScript 5.9 strict, Vite 6, Vitest 4.
+- Vite 6 is deliberate: this machine runs Node 22.11, and Vite 7+ needs Node 22.12+.
+- Font: Fredoka via `@fontsource/fredoka` (bundled, OFL).
+- Static output in `dist/` for Cloudflare Pages. No backend, LocalStorage only.
+
+## Commands
+
+```bash
+npm run dev         # dev server (LAN enabled for phone testing)
+npm run typecheck   # tsc --noEmit
+npm test            # vitest run
+npm run build       # typecheck + production build to dist/
+npm run preview     # serve dist/ locally
+```
+
+Before reporting a milestone as done: `npm run typecheck`, `npm test` and `npm run build` must pass,
+and the game must be opened in a browser and checked (no console errors, flows work).
+
+## Architecture
+
+- `src/config.ts` is the single source for base size, palette, fonts and tuning numbers. Do not
+  hard-code colors or magic numbers in scenes.
+- Layout uses `Phaser.Scale.EXPAND` with a 720 x 1080 base. The visible area grows in one direction,
+  so every scene lays out in world units and handles the `resize` event.
+- The canvas renders at `RENDER_SCALE` (up to 2x). Never read `this.scale.width / height` for
+  layout: call `applyView(this)` at the start of `layout()` (it zooms the camera and returns world
+  w / h) and `viewSize(this)` elsewhere. Text styles must include `resolution: RENDER_SCALE`
+  (`displayText` and `bodyText` already do).
+- `REDUCED_MOTION` (config) must turn off any new shake or looping decorative motion.
+- Placeholder art is drawn with Canvas 2D into Phaser canvas textures in `src/art/`. Replace it with
+  real art later by keeping the same texture keys.
+- Pure logic (input stack, random, scoring, physics) lives in plain TypeScript without Phaser
+  imports so it can be unit tested.
+- Obstacle spawning must be distance-based, never time-based (daily challenge determinism).
+- Obstacles: data and hit zones in `src/systems/obstacleCatalog.ts`, route planning in
+  `ObstaclePlanner.ts`, contacts in `contacts.ts`. Phaser visuals in `src/objects/obstacles/`.
+  Rules and Milo motion depend only on `rel` (Milo distance minus obstacle start, meters);
+  `host.time` is for idle animation only.
+- Test a single obstacle with `?debug=1&only=<type>`. In a hidden or throttled browser tab, drive
+  frames by hand: `__game.loop.sleep()` then `__game.step(t, 16.67)` (renders) or
+  `__game.scene.update(t, 16.67)` (no render, about 100x faster for long simulations).
+- Balance changes (cup physics, effects, spacing) must be re-checked with simulated players
+  through the real game (idle, novice with 0.25 s reaction, tapper, perfect bot; see GAME_DESIGN
+  section 5). Targets: idle is clearly worse than playing, a novice lasts 30 to 90 s, and a correct
+  press must never fail (rules that need a press check the press, not the angle).
+- Save data: `src/systems/saveData.ts` (`dstc:` keys, every access in try/catch). Daily seed and
+  local date in `daily.ts`. Waves in `waves.ts`, environments in `environments.ts`; both are pure
+  data used by the planner, so the daily route stays deterministic.
+- Links (game URL, support) and credits live in `config.ts`; the owner still has to provide them.
+- Phaser tweens run on the real clock, so screenshots taken while stepping frames by hand can show
+  half-finished tweens: wake the loop for a moment before judging visuals.
+- Audio: our own Web Audio synth in `src/audio/AudioEngine.ts` (Phaser audio is disabled with
+  `audio.noAudio`). Unlocked by the first gesture in `main.ts`. Never add audio files. In debug
+  builds `window.__audio` exposes it for checks.
+- Phaser 4 differences to remember: FX and masks are Filters, `setTintFill` is gone, `Geom.Point`
+  is gone (use `Vector2`), `Math.TAU` is 2 * PI, `roundPixels` defaults to false. Phaser ships
+  reference skills in `node_modules/phaser/skills/` (start with `v3-to-v4-migration`).
+- Avoid naming Scene class fields after Scene properties (`input`, `events`, `time`, `data`,
+  `scale`, `sound`, `add`, `cameras`): class fields would overwrite them.
+
+## Release
+
+- Live at https://dont-spill-the-coffee.pages.dev (Cloudflare Pages, account fikarsuwardi@gmail.com).
+- `npm run deploy` builds and uploads `dist/` to Cloudflare Pages (project `dont-spill-the-coffee`,
+  branch `main`). Deploying publishes the game: always ask the owner first.
+- A logged-in Wrangler 4.157 exists at `~/Documents/Cipta Asa Digital/reseller/worker/node_modules/.bin/wrangler`
+  (do not modify that project). Deploy with it:
+  `"$W" pages deploy dist --project-name dont-spill-the-coffee --branch main --commit-dirty=true`.
+  The project already exists; never pass `--force` again (only `pages project create` needed it).
+- Go through `PLAYTEST.md` on real devices before a public release.
+
+## Docs
+
+- `GAME_DESIGN.md`: the design source of truth, including open decisions.
+- `TASKS.md`: milestone checklist. Tick items only after they are verified.

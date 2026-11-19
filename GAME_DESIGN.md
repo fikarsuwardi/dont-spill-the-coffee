@@ -1,0 +1,395 @@
+# DON'T SPILL THE COFFEE: Game Design
+
+> Tagline: **Deliver the coffee. Don't spill it.**
+
+Status: living document. Numbers marked *(tune)* are starting values to be adjusted in playtests.
+
+---
+
+## 1. Pillars
+
+1. **Readable in 3 seconds.** One cup, one thumb, two halves of the screen.
+2. **Playable in 3 seconds.** PLAY is the biggest thing on the home screen. No tutorial screen.
+3. **The coffee is the star.** It sloshes, tilts, bubbles and spills. Every mistake is visible in the cup.
+4. **Fail fast, retry faster.** Restart in under 1 second, one tap.
+5. **Something new every few seconds.** See the anti-boredom cadence in section 11.
+
+## 2. Concept
+
+Milo, an overconfident coffee courier, runs automatically through a chaotic city holding an
+oversized cup of coffee. The player never steers Milo. The player only controls the **tilt of the
+cup**. Every obstacle pushes the cup in a different way, and the player must counter it.
+
+The run ends when:
+
+- the coffee is fully spilled (**SPILLED!**), or
+- the cup hits a major obstacle and falls (**CUP DROPPED!**).
+
+## 3. Core loop
+
+1. Tap PLAY.
+2. Milo starts running immediately.
+3. Hold the left or right half of the screen to tilt the cup.
+4. Obstacles disturb the cup. Counter them.
+5. Too much tilt or a bad hit spills coffee.
+6. Survive as far as possible.
+7. On failure, tap anywhere to run again.
+
+Target: first run lasts 30 to 90 seconds. A new player survives at least 15 seconds.
+
+## 4. Controls
+
+| Input | Action |
+|---|---|
+| Hold left half of screen | Tilt cup left (back, toward Milo) |
+| Hold right half of screen | Tilt cup right (forward, away from Milo) |
+| Release | Cup eases back toward neutral |
+| Left Arrow / A | Tilt left |
+| Right Arrow / D | Tilt right |
+| Tap anywhere on Game Over | Restart |
+| Space / Enter | Press the main button on Home and Game Over |
+
+Rules:
+
+- Multi-touch: the **most recently pressed** side wins. Releasing it falls back to the other side if
+  it is still held.
+- Sliding a finger across the middle switches sides.
+- Window blur or tab switch releases all inputs (no stuck keys).
+
+## 5. Cup physics (Milestone 3)
+
+The cup is a damped spring with player torque, so it feels like liquid with momentum.
+
+```
+angularAccel = input * PLAYER_TORQUE
+             - tilt * RETURN_SPRING
+             - angularVel * DAMPING
+             + obstacleTorque + runWobble
+angularVel += angularAccel * dt
+tilt       += angularVel * dt   (clamped to +/- MAX_TILT)
+```
+
+| Parameter | Value *(tune)* | Meaning |
+|---|---|---|
+| `PLAYER_TORQUE` | 600 deg/s^2 | While a side is held |
+| `RETURN_SPRING` | 15 /s^2 | Natural frequency about 3.9 rad/s |
+| `DAMPING` | 6.2 /s | Damping ratio 0.8: a little slosh, no endless wobble |
+| Hold angle | about 40 deg | Torque / spring: a held press always ends up spilling |
+| `MAX_TILT` | 70 deg | Hard clamp |
+| `SAFE_TILT` | 15 deg | No spill below this |
+| Spill rate | `35%/s * ((abs(tilt) - SAFE) / (MAX - SAFE))^1.5` | Grows with severity and duration |
+| `PERFECT_TILT` | 5 deg | Window for PERFECT bonuses |
+| Coffee | 100 units | 0 = SPILLED! |
+
+**Running drift.** A slow, smooth disturbance (deterministic in distance) pushes the cup around all
+the time. Left alone, the cup wanders to about 20 deg, so the player must keep balancing: this is
+the core of the game. A small fast jitter on top keeps the coffee alive. Both grow a little with
+speed.
+
+**How the numbers were chosen.** Four simulated players were run through the real game with
+obstacles: idle (never touches), novice (0.25 s reaction, holds until the cup is back inside 10
+deg), tapper (0.25 s reaction, taps against the tilt only while it grows) and a perfect bot. With
+the values above: idle dies at the first car door (about 60 s, it loses most coffee to the dog and
+the bird), novices last 73 to 91 s, tappers 155 to 193 s, the bot about 250 s. A first draft with a
+much stronger torque made novices over-correct and spill out in 12 s.
+
+- The coffee **surface stays level with the world** while the cup rotates (the coffee keeps its
+  volume), lags a little behind fast moves (slosh) and ripples on every impulse. Foam bubbles drift
+  on top. This is how the player reads the danger before any number moves.
+- Spilling pours brown drops from the low rim; impacts throw a burst.
+- Leaning back pushes the cup forward so it never swings over Milo's face, and his arm stretches
+  to keep holding it.
+- Coffee level is shown inside the cup and in a small meter under the distance. The meter turns red
+  and pulses under 25%.
+
+## 6. Obstacles
+
+Milo traverses every obstacle automatically (hops, steps, ducks). The player's job is to handle what
+the obstacle does **to the cup**. Each obstacle tests a different balance skill.
+
+| # | Obstacle | What it does to the cup | Skill tested | Failure |
+|---|---|---|---|---|
+| 1 | Speed bump | Vertical jolt. Spill burst scales with tilt at the moment of contact. | **Be level** at a precise moment | Coffee loss |
+| 2 | Pothole | Milo dips. Strong forward (right) kick. | **Pre-lean back** just before it | Coffee loss |
+| 3 | Open manhole | Milo leaps. Takeoff kicks the cup back, landing kicks it forward. | **Two-beat counter** (right, then left) | Bad landing (tilt over 45 deg) = CUP DROPPED |
+| 4 | Puddle | Slippery: input is 1.8x stronger, return-to-neutral drops to 30%, small random slips. | **Feather taps**, fine control | Coffee loss |
+| 5 | Dog crossing | Dog crouches, then jumps at the cup. Hold left at the jump so Milo lifts the cup away. | **Hold away, then recover** (holding too long spills) | Bump = 20% coffee loss plus a kick |
+| 6 | Construction cones | Row of 3 to 5 cones. Milo weaves, each cone gives an alternating kick on a beat. | **Rhythm** alternation | Coffee loss |
+| 7 | Parked car door | Van rocks (telegraph), then a tall door swings open at head height. Hold right while passing so Milo ducks under it. | **Risky lean**: accept a little spill to survive | Hit = CUP DROPPED |
+| 8 | Bird flying low | Bird lands on one side of the rim for 2 to 3 s, adding constant weight. | **Sustained counter-force** | Coffee loss |
+
+Major obstacles (can end the run instantly): open manhole, parked car door.
+
+### Leaning is also posture
+
+- Holding **right** (and leaning forward) makes Milo crouch: head, body and cup drop lower. This is
+  how he ducks under the car door.
+- Holding **left** lifts the cup up and away (used against the dog).
+- The dog and door rules check the **press**, not the angle. With an angle rule the running drift
+  could, at the wrong moment, cancel the player's torque and make a correct press fail. The press
+  still tilts the cup, so the cost of spilling stays.
+
+### Milestone 3 effect numbers *(tune)*
+
+| Obstacle | Effect |
+|---|---|
+| Speed bump | Tilt at contact under 5 deg: PERFECT; under 12 deg: STEADY. Otherwise lose `3% + 0.55% per deg over 12`, plus a small slosh |
+| Pothole | Forward kick of 240 deg/s on entry |
+| Open manhole | Takeoff kick -150 deg/s, landing kick +180 deg/s; landing over 45 deg drops the cup |
+| Puddle | Player torque x1.8, return spring x0.3, slip torque up to 450 deg/s^2 |
+| Dog | Hint 0.75 s before the jump; not holding left: lose 20% and a +120 deg/s kick |
+| Cones | Kicks of 110 deg/s, back, forward, back |
+| Car door | Hint from 0.75 s before the door until past it; not holding right: CUP DROPPED |
+| Bird | Perches on the front or back rim for 13 m, pulling with 560 deg/s^2 |
+
+### Contact detection
+
+Collision is detected on the distance axis, which is exact for a side view and frame-rate
+independent:
+
+- Milo has two hit zones that move with him: **body** (0.3 m either side of his feet) and **cup**
+  (1.1 to 2.1 m ahead of his feet, where he holds it).
+- Every obstacle declares zones in meters from its start, each aimed at the body or the cup.
+- Each frame the zones are tested against Milo's swept zone (previous to current distance), so a
+  fast frame can never skip an obstacle. A zone reports `enter`, `stay` and `exit`.
+- Ground obstacles (bump, pothole, manhole, puddle, cones) and the car door hit the **body**. The dog
+  and the bird go for the **cup**.
+
+### Milestone 2 rules (before coffee exists)
+
+| Obstacle | Milestone 2 behaviour |
+|---|---|
+| Speed bump | Milo hops over it |
+| Pothole | Milo dips into it |
+| Open manhole | Milo leaps over it. Landing with tilt over 45 deg: **CUP DROPPED** |
+| Puddle | Milo runs through it |
+| Dog | Crosses the street and jumps at the cup (effect added in Milestone 3) |
+| Cones | Milo weaves in front of and behind the cones |
+| Car door | Van rocks, door opens, the right pad pulses as a hint. Not ducking while passing: **CUP DROPPED** |
+| Bird | Swoops down to the cup and flies off |
+
+Milestone 3 adds the cup effects from the table above on top of the same contact hooks.
+
+### Obstacle introduction
+
+Each type unlocks at a distance and is shown once as soon as it unlocks, so a new type appears about
+every 10 s at the start: speed bump and pothole at 0 m, cones 60 m, puddle 120 m, bird 180 m, dog
+240 m, open manhole 300 m, car door 360 m *(tune)*. After its introduction a type is picked by
+weight, never three times in a row. The first obstacle comes at 30 m. Gaps are 3 to 4.5 s at the
+current speed, plus 1.2 s after a major obstacle.
+
+Telegraphing: every obstacle is visible at least 1.2 s *(tune)* before contact at the current speed,
+with a readable silhouette and a short wind-up (car rocks, dog crouches, bird shadow).
+
+Later variants (after MVP, also used as props): shopping cart (rolling, sustained drift), cardboard
+boxes (stumble, random-direction kick).
+
+## 7. Difficulty: waves, not a ramp
+
+One cycle is 40 s:
+
+| Phase | Length | Content |
+|---|---|---|
+| Easy | 10 s | Single obstacles, one every 3.5 to 4.5 s |
+| Moderate | 10 s | One every 2.5 to 3.5 s, occasional pairs |
+| Recovery | 5 s | No obstacles. STEADY praise. Refill drip chance. |
+| Hard | 15 s | +15% temporary speed, one every 2 to 3 s, multi-part sequences |
+
+After each cycle, intensity +1: gaps -8% (floor 60%). Moderate and hard phases sometimes send a
+quick pair (the second obstacle 1.3 to 1.8 s after the first, never right after a major one); the
+chance is 25% in moderate and 40% in hard. The base speed keeps rising through the distance curve
+below (about +1 m/s per cycle early on, flattening later), which replaces the fixed +0.6 m/s step.
+Phases are laid out on the distance axis (each lasts its seconds at the speed of that stretch), so
+the daily route stays identical on every device. Speed changes blend over 15 m.
+
+Speed *(tune)*: start 5.5 m/s, cap 13 m/s. 1 m = 60 world px. The base curve is distance-based:
+`speed = 5.5 + 7.5 * (1 - exp(-distance / 1400))`, which gives about 6.0 m/s at 100 m, 6.9 at 300 m,
+8.0 at 600 m and 9.6 at 1000 m. Waves (Milestone 5) modulate on top of it.
+
+**Obstacle spawning is distance-based, not time-based**, so the daily route is identical on every
+device and frame rate.
+
+New personal best: 0.8 s of 0.6x slow motion with a **NEW BEST!** burst (once per run).
+
+## 8. Scoring
+
+Approved: **one number, in meters**.
+
+- +1 m per meter travelled.
+- Bonuses are awarded as bonus meters, multiplied by the combo:
+  - **PERFECT**: obstacle crossed with tilt under 5 deg at the key moment: +10
+  - **STEADY**: obstacle crossed with no coffee lost: +3
+  - **SO CLOSE** (near miss): +15. The press for the dog or the door started less than 0.3 s
+    before contact, or a manhole landing between 35 and 45 deg (just under the drop limit).
+- Milestone 3 rules: bump PERFECT if level at contact. Pothole, puddle and cones: nothing spilled
+  during the pass is STEADY, and PERFECT if the cup also stayed within 8 deg (cones 10 deg).
+  Manhole: clean leap is STEADY, PERFECT with a level landing. Bird: PERFECT if nothing spilled
+  while it perched. Dog dodged and door passed are STEADY (the press always costs a little coffee).
+- **Combo**: 5 clean obstacles in a row (each one that earned PERFECT, STEADY or SO CLOSE) gives
+  x2. Every further 5 gives +1 (x3, x4, ...), cap x5 *(tune)*. The multiplier applies to the
+  bonus from the next obstacle on. It breaks on any impact loss, or when more than 3% spills between
+  two clean obstacles. Spill while following a pad hint, and for 0.8 s after it, does not count:
+  doing what the game asks must not cost the combo.
+- Simulated players (section 5) reach: novice x1, tapper x2 to x4, perfect bot x5.
+
+This keeps the share line simple: "I delivered 412 m without spilling my coffee."
+
+## 9. Coffee meter and pickups
+
+- The coffee level is visible **inside the cup** (cross-section style: white walls, brown coffee).
+- A small coffee meter sits at the top of the screen.
+- Refill pickup: a striped cafe awning on the far sidewalk drips coffee where the cup passes. Stay
+  level (within 10 deg) while passing under it to catch +20% (REFILL pop). At most one per cycle,
+  only in Recovery phases (50% chance in the first cycle, 70% later). The game never depends on it.
+
+## 10. Feedback
+
+| Event | Visual | Audio | Haptic |
+|---|---|---|---|
+| Running | Step bounce, coffee ripples and foam | Soft footstep ticks, music loop | none |
+| Spill | Drops pour from the low rim | Slosh every 0.15 s, louder when faster | none |
+| Impact loss (dog, bump) | Burst, "-20%" in red, screen shake, squash on Milo, meter pop | Splash | Medium buzz |
+| Landing (hop, leap) | Squash punch, small shake after a leap | Thud | none |
+| PERFECT / STEADY / SO CLOSE | Floating word with the bonus, squash pop (quick words stack) | Chime / blip / whoosh | Tick on SO CLOSE |
+| Combo up | "COMBO x3" banner, "x3" badge next to the distance | Rising arpeggio, higher per level | Tick |
+| Combo lost | Badge shrinks away | Falling blip | none |
+| Milestone (every 100 m) | "100 m!" pop (flags and confetti in Milestone 5) | Fanfare blip | Tick |
+| Telegraphs | Van "!", dog crouch, bird swoop | Alert ping, bark, coo, leap whoosh | none |
+| Cup dropped | "BONK!", cup flies, big shake | Crash | Double buzz |
+| Game over | Overlay pops in, music ducks | Sad descending tones | Long buzz |
+
+All sound is synthesized with Web Audio (`src/audio/AudioEngine.ts`): an original I - V - vi - IV
+loop in C major at 108 BPM and about 17 short effects. The audio context starts on the first tap or
+key press (browser rule) and pauses while the tab is hidden. Phaser's own audio is disabled.
+Haptics use `navigator.vibrate` where supported (Android). iOS Safari ignores it silently.
+
+## 11. Anti-boredom cadence
+
+| Every | Something new | Provided by |
+|---|---|---|
+| 0.5 to 1 s | Coffee slosh, step bob, steam puff, footstep tick | Cup physics, Milo animation |
+| 3 to 5 s | An obstacle or skill moment | Wave spawner |
+| 10 to 15 s | Tempo change, new obstacle type or speed step | Wave phases |
+| 20 to 30 s | Reward, milestone or visual change | 100 m flags, combo banners, refill drip |
+| 30 to 60 s | Environment change | Environment progression |
+
+## 12. Environment progression
+
+At average speed one environment lasts roughly 40 to 50 s. After the last one the route loops with
+higher intensity.
+
+| # | Environment | Starts at *(tune)* | Palette and lighting | Road pattern | Obstacle focus | Ambient |
+|---|---|---|---|---|---|---|
+| 1 | Morning city | 0 m | Soft blue sky, warm sun | Clean dashed lane | Bump, pothole, cones | Birds, light traffic |
+| 2 | Busy street | 300 m | Brighter, busier skyline | Double yellow line | + dog, car door | Horns, chatter |
+| 3 | Construction zone | 650 m | Dusty orange haze | Hazard stripes, patches | + manhole, many cones | Jackhammer rhythm |
+| 4 | Rainy street | 1000 m | Grey blue, rain streaks | Wet reflections | Puddles, birds | Rain loop |
+| 5 | Night neon street | 1400 m | Dark purple, neon rim light | Glowing lane lines | Everything, faster | Synth pad |
+| 6 | Surreal dream route | 1850 m | Pastel gradient, floating cups | Checkerboard | Mixed, playful skins | Dreamy chimes |
+
+Background layers are always less saturated than gameplay objects.
+
+Implementation: each environment blends in over 1.4 s (sky gradient, skyline tint, cloud alpha,
+lighting over the background only, road pattern cross-fade). The name pops under the HUD (BUSY
+STREET, ...). Night adds neon signs and lit windows, the rainy street adds rain streaks and a rain
+hiss, the dream route adds floating pastel cups. The music switches to the environment's variant
+(tempo, key, major or minor feel, lead sound, hats) at the next bar. Obstacle focus multiplies the
+pick weights (for example cones x3 in the construction zone, puddles x3 in the rain).
+
+## 13. Daily challenge
+
+- One special route per day, same mechanics, different obstacle sequence.
+- Seed = hash of `"dstc-daily-" + YYYY-MM-DD` using the **device local date**, fed into a
+  `mulberry32` PRNG. Normal runs use a random seed.
+- Separate daily best, stored per date (only today's is kept).
+- Home has a DAILY CHALLENGE button with a badge: "NEW ROUTE TODAY" or "TODAY 412 m". The run shows
+  a DAILY tag, and Game Over and the share line name the date.
+
+## 14. Screens
+
+1. **Home**: logo, Milo holding coffee, large PLAY, best distance, Daily Challenge button, sound
+   toggle, support / credits link.
+2. **Gameplay**: distance at top center, coffee meter at top, combo when active. Pause button only
+   after the player has finished at least one run.
+3. **Game Over**: SPILLED! or CUP DROPPED!, distance, best, "You were X m from your best.", big PLAY
+   AGAIN, Share, Support.
+4. **Share result**: text plus a generated image card. Web Share API when available, otherwise copy
+   to clipboard. Includes the game link.
+5. **Settings**: sound, music, reset best, credits. Never blocks gameplay.
+
+## 15. Art direction: Chunky Cartoon Coffee Chaos
+
+- Thick dark outlines (6 to 8 world px, color `#1F2430`), bold silhouettes, large shapes.
+- Bright saturated foreground, desaturated background.
+- Squash and stretch on every step, hop and hit.
+- Expressive faces: Milo's eyes follow the tilt and he panics when the cup is in danger.
+- No pixel art, no realism, no flat minimalism.
+
+### Milo
+
+Chibi courier: big head, small body, orange helmet with a "NO SPILLS" sticker, green backpack,
+yellow jacket (`#F7C948`), big eyes, oversized white cup held in front.
+
+### Palette
+
+| Role | Hex |
+|---|---|
+| Sky | `#A8D8F0` |
+| Road | `#4A4E57` |
+| Sidewalk | `#E6DCCB` |
+| Courier | `#F7C948` |
+| Cup | `#FFFFFF` |
+| Coffee | `#5C3A21` |
+| Primary CTA | `#FF6B35` |
+| Danger | `#FF4D5A` |
+| Success | `#3ECF8E` |
+| Text and outlines | `#1F2430` |
+
+Supporting colors (helmet orange, backpack green, skin, pants, building tones) live in
+`src/config.ts` next to the palette.
+
+### Typography
+
+Fredoka (SIL Open Font License), bundled locally via `@fontsource/fredoka`, weights 600 and 700.
+
+### Audio
+
+All sound effects and music are synthesized at runtime with the Web Audio API. Zero audio files,
+zero copyright risk, zero download weight.
+
+## 16. Decisions
+
+Items 1 to 4 were approved by the owner on 2026-11-19. Item 5: the game is live at
+https://dont-spill-the-coffee.pages.dev and the share link uses the page's own address. The
+Support link is still open, so the Support button stays hidden. Both live in `LINKS` in
+`src/config.ts`.
+
+1. **Control model**: tilt only. Milo traverses obstacles automatically; "avoiding" an obstacle
+   means handling its effect on the cup with the right timing. No jump or lane button.
+2. **Orientation**: portrait-first side view. Landscape works too: the view simply gets wider
+   (more look-ahead), obstacle timing stays distance-based.
+3. **Score**: one number in meters (distance plus bonus meters), as in section 8.
+4. **Daily seed date**: device local date.
+5. **Links for Milestone 5**: the public game URL (for example a Cloudflare Pages
+   `*.pages.dev` address or a custom domain) and the "Support the developer" target.
+
+## 17. Out of scope (MVP)
+
+Ads, login, leaderboards, in-app purchases, multiple characters, skin shop, multiplayer, backend,
+story, achievements, analytics.
+
+## 18. Technical budget
+
+- Initial download under 3 MB (target under 1 MB gzipped). Measured for 1.0.0: about 460 KB
+  gzipped (Phaser 380 KB, game 34 KB, CSS 13 KB, two Fredoka weights 32 KB); 1.8 MB on disk.
+- No runtime requests to third-party servers (fonts are bundled).
+- 60 fps on mid-range phones. Placeholder art is drawn in code at boot. Game logic costs about
+  0.3 ms per frame; a 45 s real-time run keeps 35 objects, under 10 tweens and a flat 30 MB heap.
+- Rendering: the canvas renders at up to 2x world units (RENDER_SCALE, capped at 3 million canvas
+  pixels) and every camera zooms back, so text and vector graphics are sharp on high-DPI phones.
+  Code-drawn textures stay at 1x (next step if needed: draw them at 2x and scale images by 0.5).
+- LocalStorage keys are prefixed `dstc:` and every access is wrapped in try/catch.
+- Accessibility: system "reduce motion" turns off screen shake and idle pulsing; key text has at
+  least about 4:1 contrast; small links have enlarged tap areas; every action has a key.
+- Resilience: WebGL falls back to Canvas; a lost WebGL context shows a reload notice; a failed
+  start shows a plain HTML message; leaving the tab or app pauses the run.

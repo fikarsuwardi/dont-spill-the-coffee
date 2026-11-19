@@ -1,0 +1,142 @@
+import Phaser from 'phaser';
+import { ART, CREDITS, LINKS, OUTLINE, PALETTE, SCENES } from '../config';
+import { audio } from '../audio/AudioEngine';
+import { save } from '../systems/saveData';
+import { Button } from '../ui/Button';
+import { bodyText, displayText } from '../ui/textStyles';
+import { applyView } from '../ui/view';
+
+/** Emitted on the Home scene after the best scores were reset. */
+export const BESTS_RESET = 'bests-reset';
+
+const PANEL = { w: 560, top: -400, bottom: 420 } as const;
+
+/**
+ * Settings overlay, opened from Home only (never blocks gameplay): sound, music, reset best,
+ * credits and the support link.
+ */
+export class SettingsScene extends Phaser.Scene {
+  private panel!: Phaser.GameObjects.Container;
+  private backdrop!: Phaser.GameObjects.Rectangle;
+  private soundButton!: Button;
+  private musicButton!: Button;
+  private resetButton!: Button;
+  private resetArmedUntil = 0;
+
+  constructor() {
+    super(SCENES.settings);
+  }
+
+  create(): void {
+    this.resetArmedUntil = 0;
+    this.backdrop = this.add.rectangle(0, 0, 10, 10, ART.ink, 0.55).setOrigin(0, 0).setInteractive();
+
+    const card = this.add.graphics();
+    const h = PANEL.bottom - PANEL.top;
+    card.fillStyle(ART.ink, 1);
+    card.fillRoundedRect(-PANEL.w / 2, PANEL.top + 12, PANEL.w, h, 40);
+    card.fillStyle(ART.white, 1);
+    card.fillRoundedRect(-PANEL.w / 2, PANEL.top, PANEL.w, h, 40);
+    card.lineStyle(OUTLINE + 2, ART.ink, 1);
+    card.strokeRoundedRect(-PANEL.w / 2, PANEL.top, PANEL.w, h, 40);
+
+    const title = this.add.text(0, PANEL.top + 70, 'SETTINGS', displayText(64)).setOrigin(0.5);
+    const toggle = { width: 400, height: 84, fontSize: 36 };
+    this.soundButton = new Button(this, 0, -210, '', toggle, () => this.toggle('sound'));
+    this.musicButton = new Button(this, 0, -100, '', toggle, () => this.toggle('music'));
+    this.resetButton = new Button(
+      this,
+      0,
+      10,
+      'RESET BEST',
+      { ...toggle, fill: ART.white, shade: 0xd6d9e0, textColor: PALETTE.danger },
+      () => this.reset(),
+    );
+    const creditsTitle = this.add.text(0, 100, 'CREDITS', bodyText(30)).setOrigin(0.5);
+    const credits = this.add
+      .text(0, 130, CREDITS.join('\n'), { ...bodyText(22), lineSpacing: 6 })
+      .setOrigin(0.5, 0);
+    const items: Phaser.GameObjects.GameObject[] = [card, title, this.soundButton, this.musicButton, this.resetButton, creditsTitle, credits];
+    if (LINKS.support) {
+      items.push(
+        new Button(
+          this,
+          0,
+          290,
+          'SUPPORT THE DEVELOPER',
+          { width: 440, height: 72, fontSize: 28, fill: PALETTE.courier, shade: ART.courierShade, textColor: PALETTE.text },
+          () => window.open(LINKS.support, '_blank', 'noopener'),
+        ),
+      );
+    }
+    const close = new Button(
+      this,
+      0,
+      PANEL.bottom - 60,
+      'CLOSE',
+      { width: 220, height: 76, fontSize: 34, fill: ART.white, shade: 0xd6d9e0, textColor: PALETTE.text },
+      () => this.close(),
+    );
+    items.push(close);
+    this.panel = this.add.container(0, 0, items);
+    this.refreshLabels();
+
+    this.input.keyboard?.on('keydown-ESC', this.close, this);
+    this.layout();
+    this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
+    this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
+      this.scale.off(Phaser.Scale.Events.RESIZE, this.layout, this);
+      this.input.keyboard?.off('keydown-ESC', this.close, this);
+    });
+  }
+
+  private toggle(which: 'sound' | 'music'): void {
+    const s = save.settings;
+    s[which] = !s[which];
+    save.settings = s;
+    audio.setSfxEnabled(s.sound);
+    audio.setMusicEnabled(s.music);
+    this.refreshLabels();
+  }
+
+  /** Two taps: the first arms, the second (within 3 s) resets. */
+  private reset(): void {
+    const now = this.time.now;
+    if (now > this.resetArmedUntil) {
+      this.resetArmedUntil = now + 3000;
+      this.resetButton.setLabel('TAP AGAIN TO RESET');
+      this.time.delayedCall(3000, () => {
+        if (this.time.now >= this.resetArmedUntil) this.resetButton.setLabel('RESET BEST');
+      });
+      return;
+    }
+    this.resetArmedUntil = 0;
+    save.resetBests();
+    this.resetButton.setLabel('BEST RESET');
+    this.scene.get(SCENES.home).events.emit(BESTS_RESET);
+  }
+
+  private refreshLabels(): void {
+    const s = save.settings;
+    for (const [button, on, name] of [
+      [this.soundButton, s.sound, 'SOUND'],
+      [this.musicButton, s.music, 'MUSIC'],
+    ] as const) {
+      button.setLabel(`${name} ${on ? 'ON' : 'OFF'}`);
+      // Off reads as greyed out.
+      if (on) button.setColors(PALETTE.cta, ART.ctaShade);
+      else button.setColors(0xb7bcc6, 0x8f95a1);
+    }
+  }
+
+  private close(): void {
+    this.scene.stop();
+  }
+
+  private layout(): void {
+    const { w, h } = applyView(this);
+    this.backdrop.setSize(w, h);
+    const fit = Math.min(1.2, (w - 40) / (PANEL.w + 20), (h - 40) / (PANEL.bottom - PANEL.top + 30));
+    this.panel.setPosition(w / 2, h / 2 + 10).setScale(fit);
+  }
+}
