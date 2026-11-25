@@ -141,7 +141,7 @@ shake; hiding the page mid-run opens Pause (also on the first run).
   slow motion and mistake explanations only while learning an obstacle (2 clean passes); after
   that only the small pad ring, as in 1.0. Checked in the browser for a fresh and a learned save.
 - [x] 1.1.2 (owner request 2026-11-25): RANDOM / ACAK name button removed, players type their own
-  name
+  name. Deployed 2026-11-25 (owner approved); the live site serves the checked bundle.
 - [ ] Owner: real-phone pass (keyboard on the name dialog, coaching feel)
 
 Verified: typecheck, 95 unit tests, production build, 0 console errors. Live Firestore checks:
