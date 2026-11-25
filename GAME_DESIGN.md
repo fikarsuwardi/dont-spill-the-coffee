@@ -184,6 +184,32 @@ with a readable silhouette and a short wind-up (car rocks, dog crouches, bird sh
 Later variants (after MVP, also used as props): shopping cart (rolling, sustained drift), cardboard
 boxes (stumble, random-direction kick).
 
+### Coaching for the dog, bird and van door (added 2026-11-24)
+
+Players said these three were unclear: they are the only obstacles that need a specific press, and
+the 1.0 hint (a ring pulsing on a small pad, only 0.75 s before contact; nothing for the bird) was
+easy to miss. Each one now reports a coaching request (side to hold, game seconds until the press)
+and `src/ui/Coach.ts` shows it:
+
+| Obstacle | Press | "Ready" bubble (learners) | "Now" (everyone) |
+|---|---|---|---|
+| Dog | hold LEFT at the jump (lifts the cup away) | "A dog will jump at the cup! When it jumps: HOLD LEFT" | from 0.75 s before the jump |
+| Van door | hold RIGHT until past the door (duck) | "A van door is opening! HOLD RIGHT to duck under it" | from 0.75 s before the door until past it |
+| Bird | hold the side away from the bird (front rim: LEFT, back rim: RIGHT) | "A bird wants to sit on the cup! It pulls the cup: hold the other side" | while it sits on the rim |
+
+- **Ready**: a speech bubble under the HUD from 2.8 s before the press, with a tail pointing at the
+  obstacle. Shown only while the player is still learning that obstacle.
+- **Now**: the side to hold glows (orange gradient from the screen edge), a big "HOLD LEFT!" sits
+  right above that pad, and the pad ring pulses. Learners also get a short line under it.
+- **Learning**: a player is learning an obstacle until they handled it right `COACH.learnCount` (2)
+  times (dog dodged, door passed, bird left with under 8% lost). Stored in save data, so it calms
+  down for good. Learners get a slow motion (0.45x, eased) from 1.2 s before the press until 0.6 s
+  after it. Slow motion changes only time, never distances, so the daily route stays the same.
+- **Mistakes**: a dog hit or spilling toward the bird shows a one-line explanation in the bubble. The
+  Game Over card always shows a tip for the cause (van door, manhole landing, dog, bird, or plain
+  spilling).
+- Text follows the device language (Indonesian or English, see section 14b).
+
 ## 7. Difficulty: waves, not a ramp
 
 One cycle is 40 s:
@@ -315,7 +341,36 @@ pick weights (for example cones x3 in the construction zone, puddles x3 in the r
    AGAIN, Share, Support.
 4. **Share result**: text plus a generated image card. Web Share API when available, otherwise copy
    to clipboard. Includes the game link.
-5. **Settings**: sound, music, reset best, credits. Never blocks gameplay.
+5. **Settings**: name, sound, music, reset best, credits. Never blocks gameplay.
+6. **Name** (added 2026-11-24): an HTML dialog on the first open ("WHAT'S YOUR NAME?"), with a
+   RANDOM button for a quick pick. 2 to 12 characters (letters, digits, space, `.`, `_`, `-`), rude
+   words in English and Indonesian are refused. Change it later in Settings.
+7. **Top scorers** (added 2026-11-24): ALL TIME and TODAY (daily challenge) tabs with the 10 best
+   names; the player's row is highlighted, or their rank shows below when they are not in the top
+   10. Opened from the trophy on Home, the top scorer pill on Home, T, or TOP 10 on Game Over.
+
+## 14b. Online top scorer board (added 2026-11-24)
+
+Requested by the owner to make the game more competitive. Decisions: an all-time board plus one
+board per daily challenge date, names visible to everyone, Firebase Firestore on the free Spark
+plan, text follows the device language (Indonesian on Indonesian devices, English otherwise; the
+1.0 text stays English).
+
+- Firebase project `dont-spill-the-coffee` (personal account), Firestore in `asia-southeast2`,
+  anonymous sign-in. The client talks to the REST APIs directly (no Firebase SDK, about 6 KB).
+- Data: `scores/{uid}` and `daily/{YYYY-MM-DD}/scores/{uid}`, each `{ name, score, updatedAt }`.
+- `firestore.rules`: anyone can read; a player can only write their own entry, only with exactly
+  those fields, a valid name, a whole score from 1 to 100000 and the server time, and a score can
+  only go up. Nothing can be deleted from the client.
+- The anonymous account is created the first time the player has a score to post. A best is posted
+  when it beats what the board already has (`dstc:synced`), so offline runs are posted later.
+- Reads are cached for a minute and Home asks only for the #1, to stay inside the free daily quota
+  (50,000 reads, 20,000 writes). When the quota is used up or the player is offline, the board
+  just hides and the game works as before; nothing is ever billed.
+- Shown: Home (the #1 replaces the tagline), the run HUD (#1 under BEST, "NEW TOP SCORER!" when it
+  is passed), Game Over (your rank and the score to beat) and the Top scorers screen.
+- Known limit: scores are posted by the game itself, so a determined cheater could post a fake
+  score up to 100000. Moderation (deleting an entry) is done in the Firebase console.
 
 ## 15. Art direction: Chunky Cartoon Coffee Chaos
 
@@ -375,14 +430,15 @@ Support link is still open, so the Support button stays hidden. Both live in `LI
 
 ## 17. Out of scope (MVP)
 
-Ads, login, leaderboards, in-app purchases, multiple characters, skin shop, multiplayer, backend,
-story, achievements, analytics.
+Ads, login, in-app purchases, multiple characters, skin shop, multiplayer, story, achievements,
+analytics. (The online top scorer board with anonymous sign-in was added on request, section 14b.)
 
 ## 18. Technical budget
 
 - Initial download under 3 MB (target under 1 MB gzipped). Measured for 1.0.0: about 460 KB
   gzipped (Phaser 380 KB, game 34 KB, CSS 13 KB, two Fredoka weights 32 KB); 1.8 MB on disk.
-- No runtime requests to third-party servers (fonts are bundled).
+- No runtime requests to third-party servers (fonts are bundled), except the owner-approved top
+  scorer board (Firebase, section 14b). The game never waits for it.
 - 60 fps on mid-range phones. Placeholder art is drawn in code at boot. Game logic costs about
   0.3 ms per frame; a 45 s real-time run keeps 35 objects, under 10 tweens and a flat 30 MB heap.
 - Rendering: the canvas renders at up to 2x world units (RENDER_SCALE, capped at 3 million canvas

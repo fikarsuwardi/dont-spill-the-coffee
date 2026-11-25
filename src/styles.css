@@ -64,3 +64,111 @@ noscript {
   font-size: 20px;
   text-align: center;
 }
+
+/* Name dialog (src/ui/NameDialog.ts): HTML so phones get a real keyboard. Matches the game look. */
+.name-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(31, 36, 48, 0.55);
+  touch-action: manipulation;
+}
+
+.name-card {
+  box-sizing: border-box;
+  width: min(100%, 440px);
+  padding: 26px 22px 22px;
+  border: 5px solid #1f2430;
+  border-radius: 32px;
+  background: #ffffff;
+  box-shadow: 0 10px 0 #1f2430;
+  color: #1f2430;
+  text-align: center;
+}
+
+.name-card h1 {
+  margin: 0 0 8px;
+  font-size: clamp(26px, 7vw, 34px);
+  font-weight: 700;
+  line-height: 1.1;
+  color: #ff6b35;
+}
+
+.name-body {
+  margin: 0 0 18px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.3;
+}
+
+.name-row {
+  display: flex;
+  gap: 10px;
+}
+
+.name-row input {
+  flex: 1;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 12px 16px;
+  border: 4px solid #1f2430;
+  border-radius: 18px;
+  /* 16px or more stops iOS from zooming in on focus. */
+  font: 600 24px 'Fredoka', system-ui, sans-serif;
+  color: #1f2430;
+  background: #fff8e6;
+  -webkit-user-select: text;
+  user-select: text;
+  outline: none;
+}
+
+.name-row input:focus {
+  border-color: #ff6b35;
+}
+
+.name-card button {
+  font: 700 20px 'Fredoka', system-ui, sans-serif;
+  padding: 12px 18px;
+  border: 4px solid #1f2430;
+  border-radius: 999px;
+  box-shadow: 0 5px 0 #1f2430;
+  cursor: pointer;
+  color: #1f2430;
+  background: #f7c948;
+}
+
+.name-card button:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 #1f2430;
+}
+
+.name-error {
+  min-height: 24px;
+  margin: 10px 0 8px;
+  font-size: 17px;
+  font-weight: 600;
+  color: #d93644;
+}
+
+.name-actions {
+  display: flex;
+  gap: 12px;
+  justify-content: center;
+}
+
+.name-actions .name-ok {
+  flex: 1;
+  max-width: 260px;
+  font-size: 26px;
+  color: #ffffff;
+  background: #ff6b35;
+  text-shadow: 0 2px 0 #1f2430;
+}
+
+.name-actions .name-cancel {
+  background: #ffffff;
+}

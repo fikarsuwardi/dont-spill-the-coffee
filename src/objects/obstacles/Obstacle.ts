@@ -5,7 +5,8 @@ import type { Direction, Side } from '../../systems/DirectionStack';
 import { OBSTACLES, type ObstacleSpec, type ObstacleType, type ZoneSpec } from '../../systems/obstacleCatalog';
 import type { Pt } from '../../art/coffeeSurface';
 import type { CupInfluence } from '../../systems/cupPhysics';
-import type { AwardKind, EndReason } from '../../systems/run';
+import type { AwardKind, CoachRequest, EndReason, MistakeKind } from '../../systems/run';
+import type { TaughtKind } from '../../systems/saveData';
 
 export const PPM = TUNING.pxPerMeter;
 
@@ -42,6 +43,12 @@ export interface ObstacleHost {
   cupPoint(local: Pt): Pt;
   /** Audio and feel cues (bark, alert, ...). Purely cosmetic. */
   cue(event: ObstacleCue): void;
+  /** Teaching callout: this obstacle needs a press on a side soon (see src/ui/Coach.ts). */
+  coach(req: CoachRequest): void;
+  /** The player did the wrong thing here: explained on screen and used for the Game Over tip. */
+  mistake(kind: MistakeKind): void;
+  /** The player handled a coached obstacle the right way (the coaching calms down after a few). */
+  learned(kind: TaughtKind): void;
 }
 
 export type ObstacleCue = 'dogCrouch' | 'doorAlert' | 'birdLand' | 'leap' | 'coneTap';

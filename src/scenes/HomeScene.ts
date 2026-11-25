@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
 import { ART, PALETTE, REDUCED_MOTION, SCENES } from '../config';
 import { audio } from '../audio/AudioEngine';
+import { t } from '../i18n';
+import { leaderboard, type Entry } from '../online/leaderboard';
 import { Milo } from '../objects/Milo';
 import { StreetWorld } from '../objects/StreetWorld';
 import { localDateKey } from '../systems/daily';
@@ -10,9 +12,14 @@ import { save } from '../systems/saveData';
 import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
 import { bodyText, displayText } from '../ui/textStyles';
+import { askName, isNameDialogOpen } from '../ui/NameDialog';
 import { hex } from '../utils/color';
-import { BESTS_RESET } from './SettingsScene';
+import { BESTS_RESET, NAME_CHANGED } from './SettingsScene';
+import type { LeaderboardData } from './LeaderboardScene';
 import { applyView } from '../ui/view';
+
+/** Asked once per page load at most, even when storage is blocked and the name cannot be kept. */
+let askedForName = false;
 
 /**
  * Home: logo, Milo holding his coffee and one huge PLAY button (the first run starts in under
@@ -30,7 +37,12 @@ export class HomeScene extends Phaser.Scene {
   private soundButton!: IconButton;
   private settingsButton!: IconButton;
   private creditsLink!: Phaser.GameObjects.Text;
+  private trophyButton!: IconButton;
+  private topLine!: Phaser.GameObjects.Container;
+  private topLineText!: Phaser.GameObjects.Text;
+  private topLineBg!: Phaser.GameObjects.Graphics;
   private leaving = false;
+  private alive = false;
 
   constructor() {
     super(SCENES.home);
@@ -38,6 +50,7 @@ export class HomeScene extends Phaser.Scene {
 
   create(): void {
     this.leaving = false;
+    this.alive = true;
     audio.duckMusic(false);
     audio.setMusicVariant(ENVIRONMENTS[0].music);
     audio.setAmbient('none');
@@ -118,13 +131,24 @@ export class HomeScene extends Phaser.Scene {
         useHandCursor: true,
       })
       .on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, () => this.openSettings());
+    this.trophyButton = new IconButton(this, 0, 0, 'trophy', () => this.openBoard());
+    // Top scorer pill at the top: tap it for the full board.
+    this.topLineBg = this.add.graphics();
+    this.topLineText = this.add.text(0, 0, '', bodyText(30)).setOrigin(0.5);
+    this.topLine = this.add.container(0, 0, [this.topLineBg, this.topLineText]).setVisible(false);
+    this.topLine
+      .setSize(10, 10)
+      .setInteractive({ useHandCursor: true })
+      .on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, () => this.openBoard());
     this.refreshBests();
 
     this.input.keyboard?.on('keydown-SPACE', this.playNormal, this);
     this.input.keyboard?.on('keydown-ENTER', this.playNormal, this);
     this.input.keyboard?.on('keydown-D', this.playDaily, this);
     this.input.keyboard?.on('keydown-S', this.openSettings, this);
+    this.input.keyboard?.on('keydown-T', this.openBoard, this);
     this.events.on(BESTS_RESET, this.refreshBests, this);
+    this.events.on(NAME_CHANGED, this.refreshTop, this);
 
     this.layout();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
@@ -134,8 +158,60 @@ export class HomeScene extends Phaser.Scene {
       this.input.keyboard?.off('keydown-ENTER', this.playNormal, this);
       this.input.keyboard?.off('keydown-D', this.playDaily, this);
       this.input.keyboard?.off('keydown-S', this.openSettings, this);
+      this.input.keyboard?.off('keydown-T', this.openBoard, this);
       this.events.off(BESTS_RESET, this.refreshBests, this);
+      this.events.off(NAME_CHANGED, this.refreshTop, this);
+      this.alive = false;
     });
+
+    if (!save.name && !askedForName) {
+      askedForName = true;
+      void askName().then((name) => {
+        if (name) save.name = name;
+        void leaderboard.sync().then(() => this.refreshTop());
+      });
+    } else {
+      // Post any best that did not make it online yet (offline last time), then show the leader.
+      void leaderboard.sync().then(() => this.refreshTop());
+    }
+    this.refreshTop();
+  }
+
+  /** "TOP SCORER Name 1234 m" from the online board (hidden while unknown or offline). */
+  private refreshTop(): void {
+    const show = (leader: Entry | null): void => {
+      if (!this.alive) return;
+      if (!leader) {
+        this.topLine.setVisible(false);
+        return;
+      }
+      const mine = leader.uid === leaderboard.uid;
+      this.topLineText.setText(
+        mine ? t('youAreTop') + `  ${leader.score} m` : t('topScorerLine', { name: leader.name, score: leader.score }),
+      );
+      const pw = this.topLineText.width + 44;
+      const ph = 56;
+      const g = this.topLineBg;
+      g.clear();
+      g.fillStyle(ART.ink, 1);
+      g.fillRoundedRect(-pw / 2, -ph / 2 + 5, pw, ph, ph / 2);
+      g.fillStyle(PALETTE.courier, 1);
+      g.fillRoundedRect(-pw / 2, -ph / 2, pw, ph, ph / 2);
+      g.lineStyle(4, ART.ink, 1);
+      g.strokeRoundedRect(-pw / 2, -ph / 2, pw, ph, ph / 2);
+      this.topLine.setSize(pw, ph + 20);
+      this.topLine.setVisible(true);
+      this.layout();
+    };
+    const cached = leaderboard.cachedLeader('all', localDateKey());
+    if (cached) show(cached);
+    void leaderboard.top('all', localDateKey(), 1).then((top) => show(top?.[0] ?? cached ?? null));
+  }
+
+  private openBoard(): void {
+    if (this.leaving || isNameDialogOpen() || this.scene.isActive(SCENES.settings) || this.scene.isActive(SCENES.leaderboard)) return;
+    const data: LeaderboardData = { board: 'all', date: localDateKey(), from: SCENES.home };
+    this.scene.launch(SCENES.leaderboard, data);
   }
 
   private refreshBests(): void {
@@ -178,7 +254,12 @@ export class HomeScene extends Phaser.Scene {
     const headTop = this.world.groundY - 250;
     const logoY = Phaser.Math.Clamp(headTop * 0.42, 150, 330);
     this.logo.setPosition(w / 2, logoY);
-    this.tagline.setPosition(w / 2, Math.min(logoY + 150, headTop - 30));
+    const taglineY = Math.min(logoY + 150, headTop - 30);
+    this.tagline.setPosition(w / 2, taglineY);
+    // Once the online #1 is known it takes the tagline's spot (tap it for the full board).
+    const pillW = this.topLine.width;
+    this.topLine.setPosition(w / 2, taglineY).setScale(Math.min(1, (w - 40) / Math.max(1, pillW)));
+    this.tagline.setVisible(!this.topLine.visible);
 
     // PLAY first, then best and Daily below it on tall screens, side by side on wide ones.
     const top = this.world.pavingTop;
@@ -204,9 +285,11 @@ export class HomeScene extends Phaser.Scene {
     }
     this.settingsButton.setPosition(62, 62);
     this.soundButton.setPosition(w - 62, 62);
+    this.trophyButton.setPosition(w - 158, 62);
   }
 
   private openSettings(): void {
+    if (isNameDialogOpen() || this.scene.isActive(SCENES.leaderboard)) return;
     if (!this.scene.isActive(SCENES.settings)) this.scene.launch(SCENES.settings);
   }
 
@@ -219,8 +302,8 @@ export class HomeScene extends Phaser.Scene {
   }
 
   private play(mode: RunMode = 'normal'): void {
-    // Not while Settings is open on top.
-    if (this.leaving || this.scene.isActive(SCENES.settings)) return;
+    // Not while Settings, the board or the name dialog is open on top.
+    if (this.leaving || isNameDialogOpen() || this.scene.isActive(SCENES.settings) || this.scene.isActive(SCENES.leaderboard)) return;
     this.leaving = true;
     this.scene.start(SCENES.game, { mode });
   }

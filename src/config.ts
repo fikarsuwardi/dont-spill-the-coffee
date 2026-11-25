@@ -180,6 +180,26 @@ export const EFFECTS = {
   refillMaxTilt: 10,
 } as const;
 
+/**
+ * Coaching for the dog, bird and van door (GAME_DESIGN section 6b). Leads are game seconds before
+ * the press is needed. A player counts as learning an obstacle until they handled it right
+ * `learnCount` times; learners also get the explaining bubble and a short slow motion.
+ */
+export const COACH = {
+  /** "HOLD LEFT!" with the glowing side and pulsing pad, from this long before the press. */
+  nowLeadS: EFFECTS.hintLeadS,
+  /** Explaining bubble (learners only), from this long before the press. */
+  readyLeadS: 2.8,
+  /** Slow motion (learners only), from this long before the press until it is done. */
+  slowLeadS: 1.2,
+  /** ...and for this long after it (holding under the door, the first moment of the bird). */
+  slowHoldS: 0.6,
+  slowScale: 0.45,
+  learnCount: 2,
+  /** How long a mistake explanation stays up, ms. */
+  explainMs: 1800,
+} as const;
+
 /** Bonus meters (GAME_DESIGN section 8), multiplied by the combo. */
 export const SCORE = {
   perfect: 10,
@@ -216,6 +236,24 @@ export const LINKS = {
   support: '',
 } as const;
 
+/**
+ * Online top scorer board (requested by the owner on 2026-11-24): Firebase project
+ * `dont-spill-the-coffee` on the free Spark plan, Firestore REST plus anonymous sign-in, no SDK.
+ * A Firebase web API key is public by design; the Firestore rules (firestore.rules) are what
+ * protect the data. `?offline=1` turns the board off for testing.
+ */
+export const ONLINE = {
+  enabled: !(typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('offline')),
+  apiKey: 'AIzaSyBnkkATkoUWOcyLSGXFk9V6G33QMkXTWLs',
+  projectId: 'dont-spill-the-coffee',
+  /** Give up on a request after this long, ms. */
+  timeoutMs: 8000,
+  /** Reuse a fetched board for this long, ms (keeps reads inside the free quota). */
+  cacheMs: 60_000,
+  /** Rows on the leaderboard screen. */
+  boardSize: 10,
+} as const;
+
 export const CREDITS: readonly string[] = [
   'Game design, code and art: Cipta Asa Digital',
   'Font: Fredoka (SIL Open Font License)',
@@ -244,6 +282,7 @@ export const SCENES = {
   gameOver: 'GameOver',
   pause: 'Pause',
   settings: 'Settings',
+  leaderboard: 'Leaderboard',
 } as const;
 
 const params =

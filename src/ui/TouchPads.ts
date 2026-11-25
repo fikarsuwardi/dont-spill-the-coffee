@@ -17,6 +17,9 @@ export class TouchPads {
   private lastDir: Direction | null = null;
   private hintsHidden = false;
   private hinted: Side | 0 = 0;
+  /** Pad center height and distance from the side edges, after layout. */
+  y = 0;
+  inset = RADIUS + 28;
 
   constructor(private readonly scene: Phaser.Scene) {
     this.left = this.makePad(-1);
@@ -26,6 +29,8 @@ export class TouchPads {
   layout(width: number, top: number, bottom: number): void {
     const y = Math.round(top + (bottom - top) * 0.45);
     const inset = Math.max(RADIUS + 28, Math.min(width * 0.18, 220));
+    this.y = y;
+    this.inset = inset;
     this.left.setPosition(inset, y);
     this.right.setPosition(width - inset, y);
   }

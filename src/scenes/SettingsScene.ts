@@ -1,15 +1,20 @@
 import Phaser from 'phaser';
 import { ART, CREDITS, LINKS, OUTLINE, PALETTE, SCENES } from '../config';
 import { audio } from '../audio/AudioEngine';
+import { t } from '../i18n';
+import { leaderboard } from '../online/leaderboard';
 import { save } from '../systems/saveData';
+import { askName, isNameDialogOpen } from '../ui/NameDialog';
 import { Button } from '../ui/Button';
 import { bodyText, displayText } from '../ui/textStyles';
 import { applyView } from '../ui/view';
 
 /** Emitted on the Home scene after the best scores were reset. */
 export const BESTS_RESET = 'bests-reset';
+/** Emitted on the Home scene after the player changed their name. */
+export const NAME_CHANGED = 'name-changed';
 
-const PANEL = { w: 560, top: -400, bottom: 420 } as const;
+const PANEL = { w: 560, top: -470, bottom: 440 } as const;
 
 /**
  * Settings overlay, opened from Home only (never blocks gameplay): sound, music, reset best,
@@ -21,6 +26,7 @@ export class SettingsScene extends Phaser.Scene {
   private soundButton!: Button;
   private musicButton!: Button;
   private resetButton!: Button;
+  private nameButton!: Button;
   private resetArmedUntil = 0;
 
   constructor() {
@@ -42,27 +48,35 @@ export class SettingsScene extends Phaser.Scene {
 
     const title = this.add.text(0, PANEL.top + 70, 'SETTINGS', displayText(64)).setOrigin(0.5);
     const toggle = { width: 400, height: 84, fontSize: 36 };
-    this.soundButton = new Button(this, 0, -210, '', toggle, () => this.toggle('sound'));
-    this.musicButton = new Button(this, 0, -100, '', toggle, () => this.toggle('music'));
+    this.nameButton = new Button(
+      this,
+      0,
+      -290,
+      '',
+      { ...toggle, fontSize: 30, fill: PALETTE.courier, shade: ART.courierShade, textColor: PALETTE.text },
+      () => void this.changeName(),
+    );
+    this.soundButton = new Button(this, 0, -185, '', toggle, () => this.toggle('sound'));
+    this.musicButton = new Button(this, 0, -80, '', toggle, () => this.toggle('music'));
     this.resetButton = new Button(
       this,
       0,
-      10,
+      25,
       'RESET BEST',
       { ...toggle, fill: ART.white, shade: 0xd6d9e0, textColor: PALETTE.danger },
       () => this.reset(),
     );
-    const creditsTitle = this.add.text(0, 100, 'CREDITS', bodyText(30)).setOrigin(0.5);
+    const creditsTitle = this.add.text(0, 112, 'CREDITS', bodyText(30)).setOrigin(0.5);
     const credits = this.add
-      .text(0, 130, CREDITS.join('\n'), { ...bodyText(22), lineSpacing: 6 })
+      .text(0, 142, CREDITS.join('\n'), { ...bodyText(22), lineSpacing: 6 })
       .setOrigin(0.5, 0);
-    const items: Phaser.GameObjects.GameObject[] = [card, title, this.soundButton, this.musicButton, this.resetButton, creditsTitle, credits];
+    const items: Phaser.GameObjects.GameObject[] = [card, title, this.nameButton, this.soundButton, this.musicButton, this.resetButton, creditsTitle, credits];
     if (LINKS.support) {
       items.push(
         new Button(
           this,
           0,
-          290,
+          300,
           'SUPPORT THE DEVELOPER',
           { width: 440, height: 72, fontSize: 28, fill: PALETTE.courier, shade: ART.courierShade, textColor: PALETTE.text },
           () => window.open(LINKS.support, '_blank', 'noopener'),
@@ -116,7 +130,19 @@ export class SettingsScene extends Phaser.Scene {
     this.scene.get(SCENES.home).events.emit(BESTS_RESET);
   }
 
+  /** Opens the name dialog; a new name is saved and re-posted to the online board. */
+  private async changeName(): Promise<void> {
+    if (isNameDialogOpen()) return;
+    const name = await askName({ initial: save.name ?? '', cancellable: true });
+    if (!this.sys.isActive() || !name || name === save.name) return;
+    save.name = name;
+    this.refreshLabels();
+    await leaderboard.rename(name);
+    this.scene.get(SCENES.home).events.emit(NAME_CHANGED);
+  }
+
   private refreshLabels(): void {
+    this.nameButton.setLabel(t('nameSetting', { name: save.name ?? '?' }));
     const s = save.settings;
     for (const [button, on, name] of [
       [this.soundButton, s.sound, 'SOUND'],
@@ -130,6 +156,7 @@ export class SettingsScene extends Phaser.Scene {
   }
 
   private close(): void {
+    if (isNameDialogOpen()) return;
     this.scene.stop();
   }
 

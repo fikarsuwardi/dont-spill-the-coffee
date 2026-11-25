@@ -15,6 +15,24 @@ export interface Settings {
   music: boolean;
 }
 
+/** Anonymous sign-in for the online top scorer board (see src/online/leaderboard.ts). */
+export interface AuthSession {
+  uid: string;
+  refreshToken: string;
+  idToken: string;
+  /** Epoch ms when idToken expires. */
+  expiresAt: number;
+}
+
+/** What the online board already has from this player (so only better scores are sent). */
+export interface SyncedScores {
+  best: number;
+  daily: { date: string; best: number };
+}
+
+/** Obstacles with a coaching callout. Counts are clean passes, so the callouts calm down. */
+export type TaughtKind = 'dog' | 'bird' | 'carDoor';
+
 const PREFIX = 'dstc:';
 const DEFAULT_SETTINGS: Settings = { sound: true, music: true };
 
@@ -82,6 +100,54 @@ export class SaveData {
 
   markPlayed(): void {
     this.write('playedOnce', true);
+  }
+
+  /** The name shown on the online board, or null before the player picked one. */
+  get name(): string | null {
+    const raw = this.read<unknown>('name', null);
+    return typeof raw === 'string' && raw.length > 0 ? raw : null;
+  }
+
+  set name(value: string | null) {
+    if (value) this.write('name', value);
+    else this.remove('name');
+  }
+
+  /** How often the player handled this obstacle the right way (coaching fades after a few). */
+  taught(kind: TaughtKind): number {
+    const raw = this.read<Record<string, unknown>>('taught', {});
+    return cleanScore(raw[kind]);
+  }
+
+  markTaught(kind: TaughtKind): void {
+    const raw = this.read<Record<string, unknown>>('taught', {});
+    this.write('taught', { ...raw, [kind]: this.taught(kind) + 1 });
+  }
+
+  get synced(): SyncedScores {
+    const raw = this.read<{ best?: unknown; daily?: { date?: unknown; best?: unknown } }>('synced', {});
+    const date = typeof raw.daily?.date === 'string' ? raw.daily.date : '';
+    return { best: cleanScore(raw.best), daily: { date, best: cleanScore(raw.daily?.best) } };
+  }
+
+  set synced(value: SyncedScores) {
+    this.write('synced', value);
+  }
+
+  get auth(): AuthSession | null {
+    const raw = this.read<Partial<AuthSession> | null>('auth', null);
+    if (!raw || typeof raw.uid !== 'string' || typeof raw.refreshToken !== 'string') return null;
+    return {
+      uid: raw.uid,
+      refreshToken: raw.refreshToken,
+      idToken: typeof raw.idToken === 'string' ? raw.idToken : '',
+      expiresAt: typeof raw.expiresAt === 'number' ? raw.expiresAt : 0,
+    };
+  }
+
+  set auth(value: AuthSession | null) {
+    if (value) this.write('auth', value);
+    else this.remove('auth');
   }
 
   private read<T>(key: string, fallback: T): T {

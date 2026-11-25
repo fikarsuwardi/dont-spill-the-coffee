@@ -125,6 +125,28 @@ iPhone (390 x 844 at 3x, touch): canvas 1152 x 2493, real touch tap and hold wor
 Canvas renderer runs at 56 fps; lost WebGL shows and clears the notice; reduced motion has no
 shake; hiding the page mid-run opens Pause (also on the first run).
 
+## 1.1: Names, top scorers and clearer coaching (requested 2026-11-24)
+
+- [x] Name entry on first open (HTML dialog, RANDOM, rude-word filter), change it in Settings
+- [x] Online top scorer board: all time plus today's daily challenge (Firebase Spark, Firestore
+  REST, anonymous sign-in, rules that only let a player raise their own score)
+- [x] Top scorer shown on Home, in the run HUD (NEW TOP SCORER!), on Game Over (rank, score to
+  beat) and on the TOP 10 screen
+- [x] Coaching for the dog, bird and van door: explaining bubble, glowing side with HOLD LEFT /
+  RIGHT, learner slow motion, mistake explanations, Game Over tip by cause
+- [x] New text follows the device language (Indonesian or English)
+- [x] Cloudflare Pages deploy (approved by the owner 2026-11-25): live check shows the name dialog
+  in 1.6 s on an emulated phone, the Firestore query answers 200 from the live site, 0 console errors
+- [ ] Owner: real-phone pass (keyboard on the name dialog, coaching feel)
+
+Verified: typecheck, 95 unit tests, production build, 0 console errors. Live Firestore checks:
+own score can be created and raised, not lowered; other players' entries, bad names, too-high
+scores, extra fields, missing server time and wrong daily dates are refused; reads work without
+sign-in. Browser (emulated iPhone in Indonesian and English, and 1280 x 720): name dialog
+validation and that typing never starts a run, Home pill, TOP 10 tabs and own-row highlight,
+rename re-posts the entry, dog / bird / door bubbles and HOLD labels on screen, dog mistake
+explanation, Game Over rank, score to beat and door tip. Test entries were deleted afterwards.
+
 ## Backlog (after 1.0)
 
 - Draw code textures at 2x for fully sharp art on high-DPI phones
@@ -134,4 +156,4 @@ shake; hiding the page mid-run opens Pause (also on the first run).
 
 ## Not in scope (unless the owner asks)
 
-- Ads, login, leaderboards, IAP, skins, multiplayer, backend, story, achievements, analytics
+- Ads, login, IAP, skins, multiplayer, story, achievements, analytics (leaderboard added in 1.1)

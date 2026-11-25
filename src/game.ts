@@ -6,6 +6,7 @@ import { GameScene } from './scenes/GameScene';
 import { GameOverScene } from './scenes/GameOverScene';
 import { PauseScene } from './scenes/PauseScene';
 import { SettingsScene } from './scenes/SettingsScene';
+import { LeaderboardScene } from './scenes/LeaderboardScene';
 import { audio } from './audio/AudioEngine';
 import { hex } from './utils/color';
 
@@ -37,7 +38,7 @@ export function createGame(parent: string): Phaser.Game {
       noAudio: true,
     },
     // Order matters: later scenes render on top (GameOver overlays Game).
-    scene: [BootScene, HomeScene, GameScene, GameOverScene, PauseScene, SettingsScene],
+    scene: [BootScene, HomeScene, GameScene, GameOverScene, PauseScene, SettingsScene, LeaderboardScene],
   });
 
   if (DEBUG || import.meta.env.DEV) {

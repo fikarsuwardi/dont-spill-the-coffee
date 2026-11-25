@@ -1,18 +1,30 @@
 import Phaser from 'phaser';
 import { ART, LINKS, OUTLINE, PALETTE, REDUCED_MOTION, SCENES, TUNING } from '../config';
 import { drawShareCard, shareCardFile } from '../art/shareCard';
-import type { RunResult } from '../systems/run';
+import { t, type TextKey } from '../i18n';
+import { leaderboard } from '../online/leaderboard';
+import type { RunResult, TipCause } from '../systems/run';
+import { save } from '../systems/saveData';
 import { gameUrl, shareResult, shareText } from '../systems/share';
 import { Button } from '../ui/Button';
 import { bodyText, displayText } from '../ui/textStyles';
 import { applyView } from '../ui/view';
+import type { LeaderboardData } from './LeaderboardScene';
+
+const TIPS: Record<TipCause, TextKey> = {
+  carDoor: 'tipCarDoor',
+  manhole: 'tipManhole',
+  dog: 'tipDog',
+  bird: 'tipBird',
+  spill: 'tipSpill',
+};
 
 const TITLES: Record<RunResult['reason'], string> = {
   spilled: 'SPILLED!',
   dropped: 'CUP DROPPED!',
 };
 
-const CARD = { w: 560, top: -330, bottom: 300 } as const;
+const CARD = { w: 580, top: -330, bottom: 420 } as const;
 
 /**
  * Overlay on top of the frozen Game scene: result, best, how close it was, PLAY AGAIN, SHARE,
@@ -24,7 +36,11 @@ export class GameOverScene extends Phaser.Scene {
   private panel!: Phaser.GameObjects.Container;
   private homeButton!: Button;
   private toast!: Phaser.GameObjects.Text;
+  private rankText!: Phaser.GameObjects.Text;
+  private topText!: Phaser.GameObjects.Text;
   private cardFile: File | null = null;
+  /** Changes with every Game Over, so a late answer from the board never fills a newer screen. */
+  private onlineToken = 0;
   /** Input is ignored for a moment so a finger still held from gameplay cannot restart. */
   private ready = false;
   /** A press must start on this screen (after `ready`) before a release can restart. */
@@ -76,32 +92,41 @@ export class GameOverScene extends Phaser.Scene {
     items.push(this.add.text(0, -72, `BEST ${best} m`, bodyText(30)).setOrigin(0.5));
     items.push(this.makeGapLine(r));
 
-    const playAgain = new Button(this, 0, 92, 'PLAY AGAIN', { width: 420, height: 112, fontSize: 54 }, () => this.restart());
+    // Online board: rank and the #1 (filled in when the board answers).
+    this.rankText = this.add.text(0, 28, '', bodyText(28, PALETTE.text)).setOrigin(0.5);
+    this.topText = this.add.text(0, 64, '', bodyText(24, ART.ctaShade)).setOrigin(0.5);
+    // Why the run ended, and what to press next time.
+    const tip = this.add
+      .text(0, 120, t(TIPS[r.cause]), { ...bodyText(23, PALETTE.text), wordWrap: { width: CARD.w - 70 }, lineSpacing: 2 })
+      .setOrigin(0.5);
+    const tipBg = this.add.graphics();
+    const tipH = Math.max(52, tip.height + 18);
+    tipBg.fillStyle(0xfff3c4, 1);
+    tipBg.fillRoundedRect(-CARD.w / 2 + 22, 120 - tipH / 2, CARD.w - 44, tipH, 18);
+    items.push(this.rankText, this.topText, tipBg, tip);
+
+    const playAgain = new Button(this, 0, 222, 'PLAY AGAIN', { width: 420, height: 112, fontSize: 54 }, () => this.restart());
     items.push(playAgain);
 
     const hasSupport = LINKS.support.length > 0;
-    const share = new Button(
-      this,
-      hasSupport ? -132 : 0,
-      220,
-      'SHARE',
-      { width: hasSupport ? 236 : 300, height: 80, fontSize: 36, fill: PALETTE.success, shade: 0x2aa873 },
-      () => void this.share(),
-    );
-    items.push(share);
+    const row: { label: string; opts: Partial<{ fill: number; shade: number; textColor: number }>; fn: () => void }[] = [
+      { label: 'SHARE', opts: { fill: PALETTE.success, shade: 0x2aa873 }, fn: () => void this.share() },
+      { label: t('leaderboard'), opts: { fill: PALETTE.courier, shade: ART.courierShade, textColor: PALETTE.text }, fn: () => this.openBoard() },
+    ];
     if (hasSupport) {
-      items.push(
-        new Button(
-          this,
-          132,
-          220,
-          'SUPPORT',
-          { width: 236, height: 80, fontSize: 34, fill: PALETTE.courier, shade: ART.courierShade, textColor: PALETTE.text },
-          () => window.open(LINKS.support, '_blank', 'noopener'),
-        ),
-      );
+      row.push({
+        label: 'SUPPORT',
+        opts: { fill: ART.white, shade: 0xd6d9e0, textColor: PALETTE.text },
+        fn: () => window.open(LINKS.support, '_blank', 'noopener'),
+      });
     }
-    this.toast = this.add.text(0, 282, '', bodyText(24)).setOrigin(0.5).setAlpha(0);
+    const gap = 16;
+    const bw = (CARD.w - 60 - gap * (row.length - 1)) / row.length;
+    row.forEach((b, i) => {
+      const x = -CARD.w / 2 + 30 + bw / 2 + i * (bw + gap);
+      items.push(new Button(this, x, 342, b.label, { width: bw, height: 80, fontSize: row.length > 2 ? 28 : 34, ...b.opts }, b.fn));
+    });
+    this.toast = this.add.text(0, 396, '', bodyText(24)).setOrigin(0.5).setAlpha(0);
     items.push(this.toast);
 
     // Outer container is positioned and scaled to fit; the inner one is free to animate.
@@ -137,6 +162,7 @@ export class GameOverScene extends Phaser.Scene {
     this.input.on(Phaser.Input.Events.POINTER_DOWN, this.onPointerDown, this);
     this.input.on(Phaser.Input.Events.POINTER_UP, this.onPointerUp, this);
     this.input.keyboard?.on(Phaser.Input.Keyboard.Events.ANY_KEY_DOWN, this.onKey, this);
+    void this.showOnline();
 
     this.layout();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
@@ -154,6 +180,37 @@ export class GameOverScene extends Phaser.Scene {
     const text = gap <= 0 ? 'You matched your best!' : `You were ${gap} m from your best.`;
     // Darker orange: readable on the white card (contrast about 4:1).
     return this.add.text(0, -20, text, bodyText(30, ART.ctaShade)).setOrigin(0.5);
+  }
+
+  /** Posts the best (if new), then shows this player's rank and the #1 of this board. */
+  private async showOnline(): Promise<void> {
+    const r = this.result;
+    const token = ++this.onlineToken;
+    if (!leaderboard.enabled) return;
+    this.rankText.setText(t('loading'));
+    await leaderboard.sync();
+    const board = r.mode === 'daily' ? 'daily' : 'all';
+    const synced = save.synced;
+    const best =
+      board === 'all'
+        ? Math.max(save.best, synced.best)
+        : Math.max(save.dailyBest(r.date), synced.daily.date === r.date ? synced.daily.best : 0);
+    const [rank, top] = await Promise.all([leaderboard.rank(board, r.date, best), leaderboard.top(board, r.date, 1, 0)]);
+    if (token !== this.onlineToken || !this.rankText.active) return;
+    if (rank === null || top === null) {
+      this.rankText.setText(t('offline')).setFontSize(22);
+      return;
+    }
+    const leader = top[0];
+    const mine = !!leader && leader.uid === leaderboard.uid;
+    this.rankText.setText(rank === 1 || mine ? t('youAreTop') : t(board === 'daily' ? 'yourRankToday' : 'yourRank', { rank }));
+    this.topText.setText(leader && !mine ? t('beatTop', { name: leader.name, score: leader.score }) : '');
+  }
+
+  private openBoard(): void {
+    if (this.leaving) return;
+    const data: LeaderboardData = { board: this.result.mode === 'daily' ? 'daily' : 'all', date: this.result.date, from: SCENES.gameOver };
+    this.scene.launch(SCENES.leaderboard, data);
   }
 
   private async share(): Promise<void> {
@@ -214,6 +271,7 @@ export class GameOverScene extends Phaser.Scene {
   }
 
   private onShutdown(): void {
+    this.onlineToken++;
     this.scale.off(Phaser.Scale.Events.RESIZE, this.layout, this);
     this.input.off(Phaser.Input.Events.POINTER_DOWN, this.onPointerDown, this);
     this.input.off(Phaser.Input.Events.POINTER_UP, this.onPointerUp, this);

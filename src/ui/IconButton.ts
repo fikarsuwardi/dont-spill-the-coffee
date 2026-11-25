@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { ART, OUTLINE } from '../config';
 import { audio } from '../audio/AudioEngine';
 
-export type IconName = 'sound' | 'mute' | 'gear';
+export type IconName = 'sound' | 'mute' | 'gear' | 'trophy';
 
 const R = 38;
 
@@ -54,6 +54,21 @@ export class IconButton extends Phaser.GameObjects.Container {
     g.strokeCircle(0, 0, R);
     g.fillStyle(ART.ink, 1);
     g.lineStyle(5, ART.ink, 1);
+    if (this.icon === 'trophy') {
+      // Bowl, two handles, stem and base.
+      g.fillRect(-14, -20, 28, 8);
+      g.slice(0, -13, 14, 0, Math.PI, false);
+      g.fillPath();
+      g.beginPath();
+      g.arc(-14, -11, 8, Math.PI / 2, (Math.PI * 3) / 2, false);
+      g.strokePath();
+      g.beginPath();
+      g.arc(14, -11, 8, -Math.PI / 2, Math.PI / 2, false);
+      g.strokePath();
+      g.fillRect(-4, 0, 8, 10);
+      g.fillRoundedRect(-13, 9, 26, 9, 3);
+      return;
+    }
     if (this.icon === 'gear') {
       for (let i = 0; i < 8; i++) {
         const a = (i / 8) * Math.PI * 2;

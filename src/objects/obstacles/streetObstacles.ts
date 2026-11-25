@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ART, COMBO, DEPTH, EFFECTS, OUTLINE } from '../../config';
+import { ART, COACH, COMBO, CUP_PHYSICS, DEPTH, EFFECTS, OUTLINE } from '../../config';
 import { CAR_DOOR, OB, OB_ORIGIN } from '../../art/obstacleTextures';
 import { WORLD_ORIGIN, WORLD_TEX } from '../../art/worldTextures';
 import { CUP, innerHalfWidthAt } from '../../art/cupGeometry';
@@ -103,7 +103,15 @@ export class Dog extends Obstacle {
     this.setDepth(p < 0.5 ? DEPTH.behindMilo : DEPTH.inFront);
     // Hint shortly before the jump (contact at rel -1.5), so holding it is not too costly.
     if (!this.resolved && rel > -1.5 - host.speed * EFFECTS.hintLeadS && rel < -1.5) host.hint(-1);
+    // Coaching: explain early, then "HOLD LEFT!" with the hint.
+    if (!this.resolved && host.speed > 0) {
+      const lead = (Dog.CONTACT_REL - rel) / host.speed;
+      if (lead > 0 && lead <= COACH.readyLeadS) host.coach({ kind: 'dog', side: -1, lead, x: this.x + 0.75 * PPM });
+    }
   }
+
+  /** Milo's cup reaches the dog's jump zone at this rel. */
+  private static readonly CONTACT_REL = -1.5;
 
   protected onContact(_zone: ZoneSpec, phase: ContactPhase, host: ObstacleHost): void {
     if (phase !== 'enter' || this.resolved) return;
@@ -111,10 +119,12 @@ export class Dog extends Obstacle {
     if (host.input === -1) {
       // Pulled away at the last moment: near miss.
       host.award(host.holdTime < COMBO.closeHoldS ? 'close' : 'steady', this.kind);
+      host.learned('dog');
     } else {
       this.bonked = true;
       host.spill(EFFECTS.dogHitLoss);
       host.kick(EFFECTS.dogHitKick);
+      host.mistake('dog');
     }
   }
 }
@@ -132,6 +142,8 @@ export class Bird extends Obstacle {
   private lastRel = -Infinity;
   private leaveAt = { x: 0, y: 0 };
   private left = false;
+  private coffeeAtPerch = 0;
+  private warned = false;
 
   constructor(scene: Phaser.Scene, atM: number) {
     super(scene, 'bird', atM);
@@ -163,10 +175,20 @@ export class Bird extends Obstacle {
       this.leaveAt = { x: this.x, y: this.y };
       this.wing.setRotation(Math.sin(host.time * 3) * 0.15);
       this.pass.sample(host);
+      // Coaching: push against the bird (hold the other side) while it sits. The lead runs
+      // negative while it sits, so the learner slow motion only covers the start of the perch.
+      const sat = host.speed > 0 ? (rel - (this.perchFrom ?? rel)) / host.speed : 0;
+      host.coach({ kind: 'bird', side: this.counter, lead: -sat, x: this.x + 0.5 * PPM });
+      // Spilling toward the bird's side: explain once.
+      if (!this.warned && host.tiltDeg * this.side > CUP_PHYSICS.safeTilt && host.input !== this.counter) {
+        this.warned = true;
+        host.mistake('bird');
+      }
     } else {
       if (!this.left) {
         this.left = true;
         this.pass.finish(host, this.kind, Infinity);
+        if (this.coffeeAtPerch - host.coffee < Bird.LEARNED_MAX_LOSS) host.learned('bird');
       }
       // Fly up and back.
       const t = rel - this.perchEnd;
@@ -182,7 +204,22 @@ export class Bird extends Obstacle {
     const t = clamp01((rel + 12) / 10);
     this.y = Phaser.Math.Linear(high, cupTop - 24, t * t * (3 - 2 * t));
     this.wing.setRotation(Math.sin(host.time * 22) * 0.7);
+    // Coaching while it dives: the "now" part only starts once it sits on the rim.
+    if (rel > -12 && host.speed > 0) {
+      const lead = Math.max(0, (Bird.PERCH_REL - rel) / host.speed) + COACH.nowLeadS + 0.01;
+      host.coach({ kind: 'bird', side: this.counter, lead, x: this.x + 0.5 * PPM });
+    }
   }
+
+  /** The side to hold against the bird's pull. */
+  private get counter(): 1 | -1 {
+    return this.side === 1 ? -1 : 1;
+  }
+
+  /** About where the cup reaches the bird (zone 0 to 1 m against the cup zone at 1.1 to 2.1 m). */
+  private static readonly PERCH_REL = -2.1;
+  /** Losing less coffee than this while the bird sits counts as handling it. */
+  private static readonly LEARNED_MAX_LOSS = 8;
 
   cupInfluence(): Partial<CupInfluence> | null {
     return this.perched ? { torque: this.side * EFFECTS.birdTorque } : null;
@@ -191,6 +228,7 @@ export class Bird extends Obstacle {
   protected onContact(_zone: ZoneSpec, phase: ContactPhase, host: ObstacleHost): void {
     if (phase !== 'enter' || this.perchFrom !== null) return;
     this.perchFrom = this.lastRel;
+    this.coffeeAtPerch = host.coffee;
     this.pass.start(host);
     host.cue('birdLand');
   }
@@ -261,6 +299,11 @@ export class CarDoor extends Obstacle {
 
     // Hint from shortly before Milo's head reaches the door (rel 1.1) until he is past it.
     if (!this.hit && rel > 1.1 - host.speed * EFFECTS.hintLeadS && rel < 2.7) host.hint(1);
+    // Coaching: explain while the van rocks, then "HOLD RIGHT!" until Milo is past the door.
+    if (!this.hit && rel < 2.7 && host.speed > 0) {
+      const lead = (1.1 - rel) / host.speed;
+      if (lead <= COACH.readyLeadS) host.coach({ kind: 'carDoor', side: 1, lead, x: this.x + (CAR_DOOR.x + CAR_DOOR.width / 2) });
+    }
   }
 
   private drawDoor(open: number): void {
@@ -296,11 +339,13 @@ export class CarDoor extends Obstacle {
     if (zone.id !== 'door' || this.hit) return;
     if (phase === 'exit') {
       host.award(this.lateDuck ? 'close' : 'steady', this.kind);
+      host.learned('carDoor');
       return;
     }
     if (phase === 'enter' && host.input === 1 && host.holdTime < COMBO.closeHoldS) this.lateDuck = true;
     if (host.input !== 1) {
       this.hit = true;
+      host.mistake('carDoor');
       host.fail('dropped');
     }
   }

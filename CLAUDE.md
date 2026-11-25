@@ -18,15 +18,23 @@
 - Never use em dashes or en dashes anywhere (code, comments, docs, UI text, commit messages).
 - Chat with the owner (Fikar) in Bahasa Indonesia. Code, comments, docs and in-game text stay in English.
 - Work only inside this folder. Do not create or modify any other project.
-- Initial download must stay under 3 MB. No runtime requests to third-party servers.
+- Initial download must stay under 3 MB. No runtime requests to third-party servers, except the
+  online top scorer board (Firebase), which the owner explicitly requested on 2026-11-24.
 - Never use copyrighted characters, music, logos or assets. Audio is synthesized with Web Audio.
+- Language (owner decision 2026-11-24): text added since 1.1 (name entry, top scorers, coaching,
+  tips) goes through `src/i18n.ts` and follows the device language: Indonesian on devices set to
+  Indonesian, English otherwise. The 1.0 text stays English unless the owner asks.
+- Firebase: free Spark plan only. Never suggest or enable Blaze or billing.
 
 ## Stack
 
 - Phaser 4.2 (WebGL), TypeScript 5.9 strict, Vite 6, Vitest 4.
 - Vite 6 is deliberate: this machine runs Node 22.11, and Vite 7+ needs Node 22.12+.
 - Font: Fredoka via `@fontsource/fredoka` (bundled, OFL).
-- Static output in `dist/` for Cloudflare Pages. No backend, LocalStorage only.
+- Static output in `dist/` for Cloudflare Pages. LocalStorage for everything on the device.
+- Online top scorer board: Firebase project `dont-spill-the-coffee` (account fikarsuwardi@gmail.com,
+  Spark plan, Firestore `asia-southeast2`, anonymous sign-in), used through its REST APIs with
+  plain `fetch` (no Firebase SDK). See GAME_DESIGN section 14b.
 
 ## Commands
 
@@ -80,12 +88,26 @@ and the game must be opened in a browser and checked (no console errors, flows w
 - Phaser 4 differences to remember: FX and masks are Filters, `setTintFill` is gone, `Geom.Point`
   is gone (use `Vector2`), `Math.TAU` is 2 * PI, `roundPixels` defaults to false. Phaser ships
   reference skills in `node_modules/phaser/skills/` (start with `v3-to-v4-migration`).
-- Avoid naming Scene class fields after Scene properties (`input`, `events`, `time`, `data`,
-  `scale`, `sound`, `add`, `cameras`): class fields would overwrite them.
+- Avoid naming Scene class fields or methods after Scene properties (`input`, `events`, `time`,
+  `data`, `scale`, `sound`, `add`, `cameras`, `load`): they would overwrite them.
+- Online board: `src/online/leaderboard.ts` (requests, sign-in, cache, sync of bests) and
+  `src/online/firestoreRest.ts` (pure request bodies and parsing, unit tested). It must fail soft:
+  offline, blocked or over quota, the game works exactly as before. `?offline=1` turns it off.
+  Data rules live in `firestore.rules`; deploy them with
+  `firebase deploy --only firestore:rules --project dont-spill-the-coffee` (ask the owner first).
+- Testing against the live board leaves real entries: use names starting with `ZZTest` and delete
+  them afterwards (`firebase firestore:delete scores/<uid> --project dont-spill-the-coffee --force`).
+- Player name: `src/ui/NameDialog.ts` is an HTML dialog (real keyboard on phones); it stops key
+  events so Phaser never sees them. Name rules in `src/systems/playerName.ts` match firestore.rules.
+- Coaching: obstacles call `host.coach({ kind, side, lead, x })` with the game seconds until the
+  press; `src/ui/Coach.ts` draws the bubble, glow and "HOLD LEFT!", and GameScene owns the learner
+  slow motion. Text keys and `?lang=id` / `?lang=en` for testing are in `src/i18n.ts`.
 
 ## Release
 
 - Live at https://dont-spill-the-coffee.pages.dev (Cloudflare Pages, account fikarsuwardi@gmail.com).
+- The Firebase side (rules, anonymous auth) is deployed separately with the Firebase CLI from this
+  folder (`firebase.json`, `.firebaserc`); `npm run deploy` only uploads the static game.
 - `npm run deploy` builds and uploads `dist/` to Cloudflare Pages (project `dont-spill-the-coffee`,
   branch `main`). Deploying publishes the game: always ask the owner first.
 - A logged-in Wrangler 4.157 exists at `~/Documents/Cipta Asa Digital/reseller/worker/node_modules/.bin/wrangler`

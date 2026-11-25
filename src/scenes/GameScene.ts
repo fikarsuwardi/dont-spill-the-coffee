@@ -1,5 +1,7 @@
 import Phaser from 'phaser';
-import { ART, COMBO, DEBUG, DEBUG_ONLY_OBSTACLE, DEPTH, PALETTE, REDUCED_MOTION, SCENES, SCORE, TUNING } from '../config';
+import { ART, COACH, COMBO, DEBUG, DEBUG_ONLY_OBSTACLE, DEPTH, PALETTE, REDUCED_MOTION, SCENES, SCORE, TUNING } from '../config';
+import { t } from '../i18n';
+import { leaderboard, type Entry } from '../online/leaderboard';
 import { WORLD_TEX } from '../art/worldTextures';
 import type { Pt } from '../art/coffeeSurface';
 import { audio } from '../audio/AudioEngine';
@@ -19,10 +21,11 @@ import type { Direction, Side } from '../systems/DirectionStack';
 import { HAPTIC, haptic } from '../systems/haptics';
 import { isObstacleType, type ObstacleType } from '../systems/obstacleCatalog';
 import { ObstaclePlanner } from '../systems/ObstaclePlanner';
-import type { AwardKind, EndReason, RunConfig, RunMode, RunResult } from '../systems/run';
-import { save } from '../systems/saveData';
+import type { AwardKind, CoachRequest, EndReason, MistakeKind, RunConfig, RunMode, RunResult, TipCause } from '../systems/run';
+import { save, type TaughtKind } from '../systems/saveData';
 import { runSpeedAt } from '../systems/waves';
 import { Button } from '../ui/Button';
+import { Coach } from '../ui/Coach';
 import { CoffeeMeter } from '../ui/CoffeeMeter';
 import { ComboBadge } from '../ui/ComboBadge';
 import { Feedback } from '../ui/Feedback';
@@ -74,6 +77,20 @@ export class GameScene extends Phaser.Scene {
   private confetti!: Phaser.GameObjects.Particles.ParticleEmitter;
   private flags: MilestoneFlag[] = [];
   private nextFlagM = 100;
+  private coach!: Coach;
+  /** Most urgent coaching request seen this frame. */
+  private coachReq: CoachRequest | null = null;
+  private coachSlow = false;
+  /** Smoothed gameplay time scale (slow motion eases in and out). */
+  private timeScaleNow = 1;
+  private taught: Record<TaughtKind, number> = { dog: 0, bird: 0, carDoor: 0 };
+  private lastMistake: { kind: MistakeKind; at: number } | null = null;
+  /** #1 on the online board for this mode when the run started (null: unknown or empty). */
+  private leader: Entry | null = null;
+  private topText!: Phaser.GameObjects.Text;
+  private passedLeader = false;
+  /** Changes every run, so a late answer from the board never lands in a newer run. */
+  private runToken = 0;
 
   private mode: RunMode = 'normal';
   private date = '';
@@ -130,6 +147,11 @@ export class GameScene extends Phaser.Scene {
     cupPoint: (local: Pt) => this.milo.cupPointWorld(local),
     cue: (event: ObstacleCue) => this.cue(event),
     refill: (pct: number) => this.refillNow(pct),
+    coach: (req: CoachRequest) => {
+      if (!this.coachReq || req.lead < this.coachReq.lead) this.coachReq = req;
+    },
+    mistake: (kind: MistakeKind) => this.mistake(kind),
+    learned: (kind: TaughtKind) => this.learned(kind),
   } satisfies ObstacleHost;
 
   constructor() {
@@ -170,6 +192,13 @@ export class GameScene extends Phaser.Scene {
     this.failTime = 0;
     this.ended = false;
     this.obstacles = [];
+    this.coachReq = null;
+    this.coachSlow = false;
+    this.timeScaleNow = 1;
+    this.taught = { dog: save.taught('dog'), bird: save.taught('bird'), carDoor: save.taught('carDoor') };
+    this.lastMistake = null;
+    this.passedLeader = false;
+    this.runToken++;
 
     const only = isObstacleType(DEBUG_ONLY_OBSTACLE) ? DEBUG_ONLY_OBSTACLE : null;
     // The daily route is the same for everyone today; normal runs are random.
@@ -197,11 +226,17 @@ export class GameScene extends Phaser.Scene {
     this.meter = new CoffeeMeter(this);
     this.badge = new ComboBadge(this);
     this.feedback = new Feedback(this);
+    this.coach = new Coach(this);
     this.bestText = this.add
       .text(0, 0, '', { ...bodyText(24, ART.white), stroke: hex(ART.ink), strokeThickness: 6 })
       .setOrigin(0.5, 0)
       .setDepth(DEPTH.hud);
     this.bestText.setText(this.previousBest > 0 ? `BEST ${this.previousBest} m` : '');
+    this.topText = this.add
+      .text(0, 0, '', { ...bodyText(22, PALETTE.courier), stroke: hex(ART.ink), strokeThickness: 6 })
+      .setOrigin(0.5, 0)
+      .setDepth(DEPTH.hud);
+    this.loadLeader();
     if (this.mode === 'daily') {
       this.modeTag = this.add
         .text(0, 0, 'DAILY', { ...displayText(28, PALETTE.courier) })
@@ -252,7 +287,10 @@ export class GameScene extends Phaser.Scene {
     // new best scales gameplay time, not the real clock.
     const realDt = Math.min(deltaMs, 50) / 1000;
     this.slowMo = Math.max(0, this.slowMo - realDt);
-    const timeScale = this.slowMo > 0 ? 0.6 : 1;
+    // NEW BEST slow motion, or the short coaching slow motion for learners; eased so it never jerks.
+    const target = Math.min(this.slowMo > 0 ? 0.6 : 1, this.coachSlow && !this.failReason ? COACH.slowScale : 1);
+    this.timeScaleNow += (target - this.timeScaleNow) * Math.min(1, realDt * 10);
+    const timeScale = this.timeScaleNow;
     this.tweens.timeScale = timeScale;
     const dt = realDt * timeScale;
     this.runTime += dt;
@@ -293,6 +331,7 @@ export class GameScene extends Phaser.Scene {
     this.host.speed = this.speed;
     this.host.time = this.runTime;
     this.hintSide = 0;
+    this.coachReq = null;
 
     let motionY = 0;
     for (const ob of this.obstacles) {
@@ -314,8 +353,12 @@ export class GameScene extends Phaser.Scene {
       .setMotion(motionY);
     this.milo.tick(dt, this.speed);
     this.meter.setLevel(this.coffee);
+    this.updateCoach();
     this.pads.setDirection(this.failReason ? 0 : this.balance.direction);
-    this.pads.setHint(this.failReason ? 0 : this.hintSide);
+    // Set by obstacles during sync() above (TypeScript cannot see that through the callback).
+    const req = this.coachReq as CoachRequest | null;
+    const coachSide = req && req.lead <= COACH.nowLeadS ? req.side : 0;
+    this.pads.setHint(this.failReason ? 0 : this.hintSide || coachSide);
     if (this.balance.touched && this.runTime > 2.5) this.pads.hideHints();
 
     const score = this.score();
@@ -323,6 +366,7 @@ export class GameScene extends Phaser.Scene {
       this.shownScore = score;
       this.distanceText.setText(`${score} m`);
       this.placeBadge();
+      this.checkLeader(score);
     }
     this.hintGrace = this.hintSide !== 0 ? COMBO.hintGraceS : Math.max(0, this.hintGrace - dt);
     this.checkMilestone();
@@ -439,6 +483,84 @@ export class GameScene extends Phaser.Scene {
     }
   }
 
+  private learning(kind: TaughtKind): boolean {
+    return this.taught[kind] < COACH.learnCount;
+  }
+
+  /** Shows this frame's coaching and decides on the learner slow motion for the next frame. */
+  private updateCoach(): void {
+    const req = this.failReason ? null : (this.coachReq as CoachRequest | null);
+    const learning = req ? this.learning(req.kind) : false;
+    this.coach.update(req, learning, this.time.now);
+    this.coachSlow = !!req && learning && req.lead <= COACH.slowLeadS && req.lead > -COACH.slowHoldS;
+  }
+
+  private mistake(kind: MistakeKind): void {
+    this.lastMistake = { kind, at: this.runTime };
+    // The run goes on after these two, so explain right away. Door and manhole end the run and
+    // get their tip on the Game Over screen.
+    if (kind === 'dog') this.coach.explain('dogMiss', null, this.time.now);
+    if (kind === 'bird') this.coach.explain('birdMiss', null, this.time.now);
+  }
+
+  private learned(kind: TaughtKind): void {
+    this.taught[kind]++;
+    save.markTaught(kind);
+  }
+
+  /** What ended the run, for the Game Over tip. */
+  private tipCause(reason: EndReason): TipCause {
+    const m = this.lastMistake;
+    if (reason === 'dropped') return m && (m.kind === 'carDoor' || m.kind === 'manhole') ? m.kind : 'spill';
+    // A dog or bird shortly before the cup ran dry most likely caused it.
+    if (m && (m.kind === 'dog' || m.kind === 'bird') && this.runTime - m.at < 6) return m.kind;
+    return 'spill';
+  }
+
+  /** #1 of the board for this mode, from the cache (Home fetched it) or fetched now. */
+  private loadLeader(): void {
+    const board = this.mode === 'daily' ? 'daily' : 'all';
+    const show = (leader: Entry | null): void => {
+      this.leader = leader;
+      this.refreshTopText(this.score());
+    };
+    show(leaderboard.cachedLeader(board, this.date));
+    if (this.leader) return;
+    const token = this.runToken;
+    void leaderboard.top(board, this.date, 1).then((top) => {
+      // The run may have ended or restarted meanwhile.
+      if (token !== this.runToken || this.ended || !this.topText.active) return;
+      show(top?.[0] ?? null);
+    });
+  }
+
+  private refreshTopText(score: number): void {
+    const leader = this.leader;
+    if (!leader) {
+      this.topText.setText('');
+      return;
+    }
+    const mine = leader.uid === leaderboard.uid;
+    if (this.passedLeader) this.topText.setText(t('topScorerShort', { name: t('you'), score }));
+    else this.topText.setText(t('topScorerShort', { name: mine ? t('you') : leader.name, score: leader.score }));
+  }
+
+  /** Passing the #1 score of someone else: NEW TOP SCORER! (once per run). */
+  private checkLeader(score: number): void {
+    const leader = this.leader;
+    if (!leader || this.failReason) return;
+    if (!this.passedLeader && leader.uid !== leaderboard.uid && score > leader.score) {
+      this.passedLeader = true;
+      this.newBestShown = true;
+      this.slowMo = 0.8;
+      this.feedback.showBanner(t('newTopScorer'), viewSize(this).w / 2, viewSize(this).h * 0.3);
+      this.confetti.explode(50, viewSize(this).w / 2, viewSize(this).h * 0.32);
+      audio.play('newBest');
+      haptic(HAPTIC.drop);
+    }
+    if (this.passedLeader) this.refreshTopText(score);
+  }
+
   /** Every 100 m: Milo passes a flag, confetti flies, a chime and a pop. */
   private checkMilestone(): void {
     const reached = Math.floor(this.distanceM / 100);
@@ -542,6 +664,7 @@ export class GameScene extends Phaser.Scene {
     }
     this.milo.setRunning(false);
     this.badge.setMultiplier(1);
+    this.coach.hideAll();
   }
 
   /** Shows the Game Over overlay on top of the frozen street. */
@@ -567,6 +690,7 @@ export class GameScene extends Phaser.Scene {
       date: this.date,
       previousBest: this.previousBest,
       isNewBest,
+      cause: this.tipCause(reason),
     };
     this.scene.launch(SCENES.gameOver, result);
     this.scene.pause();
@@ -604,10 +728,12 @@ export class GameScene extends Phaser.Scene {
     this.distanceText.setPosition(w / 2, 28);
     this.meter.setPosition(w / 2 + 20, 124);
     this.bestText.setPosition(w / 2 + 20, 146);
+    this.topText.setPosition(w / 2 + 20, 176);
     this.modeTag?.setPosition(w - 24, 26);
     this.pauseButton?.setPosition(56, 58);
     this.placeBadge();
     this.pads.layout(w, this.world.pavingTop, this.world.pavingBottom);
+    this.coach.layout(w, h, 206, this.pads.y, this.pads.inset);
     this.debugText?.setPosition(16, 16);
     this.endButton?.setPosition(w - 90, 60);
   }

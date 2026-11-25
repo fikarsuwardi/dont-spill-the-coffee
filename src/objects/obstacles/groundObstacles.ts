@@ -114,6 +114,7 @@ export class Manhole extends Obstacle {
     } else if (phase === 'exit') {
       const tilt = Math.abs(host.tiltDeg);
       if (tilt > TUNING.manholeMaxLandingTilt) {
+        host.mistake('manhole');
         host.fail('dropped');
         return;
       }

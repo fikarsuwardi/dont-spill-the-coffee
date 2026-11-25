@@ -6,7 +6,8 @@ A one-thumb endless runner and balance arcade game for the browser. Milo the cof
 his own. You hold the left or right side of the screen to keep his oversized cup of coffee level
 while the city throws obstacles at him.
 
-Built with Vite, TypeScript and Phaser 4. Static build on Cloudflare Pages. No backend.
+Built with Vite, TypeScript and Phaser 4. Static build on Cloudflare Pages, plus an online top
+scorer board on Firebase (free Spark plan).
 
 **Live: https://dont-spill-the-coffee.pages.dev**
 
@@ -49,9 +50,21 @@ Space or Enter presses the main button on Home and Game Over. Tap anywhere on Ga
 The cup drifts on its own while Milo runs: tap against the lean to keep it level. Past about 15 deg
 coffee pours out; when it is empty the run ends (SPILLED!). Holding a side too long always spills.
 
-Holding right also makes Milo duck, holding left lifts the cup. When the right pad pulses (van door
-opening) hold right to duck under it; when the left pad pulses (dog about to jump) hold left.
+Holding right also makes Milo duck, holding left lifts the cup. The game coaches the three
+obstacles that need a specific press: a van door opening (hold right to duck until past it), a dog
+about to jump (hold left), a bird sitting on the rim (hold the side away from it). A bubble explains
+what is coming the first times, then the side to hold glows with "HOLD LEFT!" or "HOLD RIGHT!".
 Landing a manhole leap with the cup tilted too far drops it (CUP DROPPED!).
+
+### Names and top scorers
+
+On the first open the game asks for a name (2 to 12 letters, digits, space, `.`, `_`, `-`; change
+it in Settings). Bests are posted to an online board: all time, and one per daily challenge day.
+Home shows the #1, the run shows the #1 to beat, Game Over shows your rank, and the trophy (or T)
+opens the TOP 10. Offline, everything still works and your best is posted later.
+
+New text (name, board, coaching, tips) follows the device language: Indonesian or English. Add
+`?lang=id` or `?lang=en` to the URL to force one, `?offline=1` to turn the board off.
 
 The number at the top is meters run plus bonus meters: PERFECT +10, STEADY +3, SO CLOSE +15 (a
 last-moment press). Five clean obstacles in a row start a combo (x2, up to x5) that multiplies the
@@ -83,6 +96,8 @@ awning sometimes drips a coffee refill: keep the cup level to catch it.
 | `npm run build` | Typecheck, then production build into `dist/` |
 | `npm run preview` | Serve the production build locally (default http://localhost:4173) |
 
+Firestore rules for the board: `firebase deploy --only firestore:rules --project dont-spill-the-coffee`.
+
 ## Project structure
 
 ```
@@ -95,12 +110,15 @@ src/
   styles.css          Full-screen, no-scroll, no-select page styles
   art/                Placeholder art drawn in code with Canvas 2D
   objects/            Game objects (Milo, world layers, obstacles/)
-  scenes/             Boot, Home, Game, GameOver
+  scenes/             Boot, Home, Game, GameOver, Pause, Settings, Leaderboard
   systems/            Gameplay logic: input, speed curve, obstacle catalog and planner,
                       contact detection. Everything except BalanceInput.ts is plain
                       TypeScript without Phaser and has unit tests.
   audio/              Web Audio synth: sound effects and the music loop
-  ui/                 Buttons, HUD, coffee meter, combo badge, floating feedback
+  online/             Top scorer board: Firestore REST client and request helpers
+  i18n.ts             Text that follows the device language (Indonesian or English)
+  ui/                 Buttons, HUD, coffee meter, combo badge, floating feedback, coaching,
+                      name dialog
   utils/              Pure helpers (seeded random, colors)
 ```
 
@@ -142,6 +160,6 @@ Before a release, go through [PLAYTEST.md](PLAYTEST.md) on real devices.
 ## Assets and licenses
 
 - All art is placeholder art drawn in code at boot. No image files.
-- All audio will be synthesized with the Web Audio API. No audio files.
+- All audio is synthesized with the Web Audio API. No audio files.
 - Font: Fredoka, SIL Open Font License 1.1, bundled via `@fontsource/fredoka`.
 - Phaser: MIT License.
