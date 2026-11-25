@@ -52,8 +52,9 @@ coffee pours out; when it is empty the run ends (SPILLED!). Holding a side too l
 
 Holding right also makes Milo duck, holding left lifts the cup. The game coaches the three
 obstacles that need a specific press: a van door opening (hold right to duck until past it), a dog
-about to jump (hold left), a bird sitting on the rim (hold the side away from it). A bubble explains
-what is coming the first times, then the side to hold glows with "HOLD LEFT!" or "HOLD RIGHT!".
+about to jump (hold left), a bird sitting on the rim (hold the side away from it). The first times,
+a bubble explains what is coming and the side to hold glows with "HOLD LEFT!" or "HOLD RIGHT!";
+after two clean passes of an obstacle only the small pad ring pulses.
 Landing a manhole leap with the cup tilted too far drops it (CUP DROPPED!).
 
 ### Names and top scorers

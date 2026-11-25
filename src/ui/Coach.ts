@@ -24,9 +24,9 @@ type Mode = 'none' | 'ready' | 'now';
 
 /**
  * Teaching callouts for the dog, the bird and the van door, the three obstacles that need a
- * specific press. Before: a speech bubble explains what is coming (only while the player is still
- * learning). Now: the side to hold glows, "HOLD LEFT!" sits right above that pad and the pad
- * pulses. Mistakes get a short explanation in the bubble.
+ * specific press. Shown only while the player is still learning that obstacle (GameScene decides).
+ * Before: a speech bubble explains what is coming. Now: the side to hold glows and "HOLD LEFT!"
+ * sits right above that pad. Mistakes get a short explanation in the bubble.
  */
 export class Coach {
   private readonly glow: Phaser.GameObjects.Image;
@@ -83,18 +83,18 @@ export class Coach {
   }
 
   /** Called every frame with the most urgent request (or null). */
-  update(req: CoachRequest | null, learning: boolean, now: number): void {
+  update(req: CoachRequest | null, now: number): void {
     const explaining = now < this.explainUntil;
     let mode: Mode = 'none';
     if (req) {
       if (req.lead <= COACH.nowLeadS) mode = 'now';
-      else if (learning && req.lead <= COACH.readyLeadS) mode = 'ready';
+      else if (req.lead <= COACH.readyLeadS) mode = 'ready';
     }
-    const key = req ? `${mode}:${req.kind}:${req.side}:${learning}` : mode;
+    const key = req ? `${mode}:${req.kind}:${req.side}` : mode;
     if (key !== this.shown) {
       this.shown = key;
       this.mode = mode;
-      this.showNow(mode === 'now' && req ? req : null, learning);
+      this.showNow(mode === 'now' && req ? req : null);
       if (!explaining) this.showBubble(mode === 'ready' && req ? READY_TEXT[req.kind] : null);
     }
     this.pointTail(!explaining && this.mode === 'ready' && req ? req.x : null);
@@ -115,11 +115,11 @@ export class Coach {
     this.shown = 'off';
     this.mode = 'none';
     this.explainUntil = 0;
-    this.showNow(null, false);
+    this.showNow(null);
     this.showBubble(null);
   }
 
-  private showNow(req: CoachRequest | null, learning: boolean): void {
+  private showNow(req: CoachRequest | null): void {
     const { w, h, top, padY, padInset } = this.view;
     const parts = [this.glow, this.label, this.sub];
     this.scene.tweens.killTweensOf(parts);
@@ -135,7 +135,7 @@ export class Coach {
       .setDisplaySize(w / 2, h - top)
       .setAlpha(1);
     this.label.setText(t(left ? 'holdLeft' : 'holdRight')).setVisible(true).setAlpha(1);
-    this.sub.setText(learning ? t(NOW_TEXT[req.kind]) : '').setVisible(learning);
+    this.sub.setText(t(NOW_TEXT[req.kind])).setVisible(true);
     // Right above the pad to hold, shrunk to fit narrow screens and kept fully on screen.
     const fit = Math.min(1, (w - 32) / Math.max(this.label.width, this.sub.width, 1));
     this.label.setScale(fit);

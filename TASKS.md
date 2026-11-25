@@ -137,6 +137,9 @@ shake; hiding the page mid-run opens Pause (also on the first run).
 - [x] New text follows the device language (Indonesian or English)
 - [x] Cloudflare Pages deploy (approved by the owner 2026-11-25): live check shows the name dialog
   in 1.6 s on an emulated phone, the Firestore query answers 200 from the live site, 0 console errors
+- [x] 1.1.1 (owner feedback 2026-11-25, the HOLD callout kept showing): bubble, glow, HOLD label,
+  slow motion and mistake explanations only while learning an obstacle (2 clean passes); after
+  that only the small pad ring, as in 1.0. Checked in the browser for a fresh and a learned save.
 - [ ] Owner: real-phone pass (keyboard on the name dialog, coaching feel)
 
 Verified: typecheck, 95 unit tests, production build, 0 console errors. Live Firestore checks:

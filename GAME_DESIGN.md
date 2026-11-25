@@ -191,23 +191,25 @@ the 1.0 hint (a ring pulsing on a small pad, only 0.75 s before contact; nothing
 easy to miss. Each one now reports a coaching request (side to hold, game seconds until the press)
 and `src/ui/Coach.ts` shows it:
 
-| Obstacle | Press | "Ready" bubble (learners) | "Now" (everyone) |
+| Obstacle | Press | "Ready" bubble | "Now" |
 |---|---|---|---|
 | Dog | hold LEFT at the jump (lifts the cup away) | "A dog will jump at the cup! When it jumps: HOLD LEFT" | from 0.75 s before the jump |
 | Van door | hold RIGHT until past the door (duck) | "A van door is opening! HOLD RIGHT to duck under it" | from 0.75 s before the door until past it |
 | Bird | hold the side away from the bird (front rim: LEFT, back rim: RIGHT) | "A bird wants to sit on the cup! It pulls the cup: hold the other side" | while it sits on the rim |
 
 - **Ready**: a speech bubble under the HUD from 2.8 s before the press, with a tail pointing at the
-  obstacle. Shown only while the player is still learning that obstacle.
-- **Now**: the side to hold glows (orange gradient from the screen edge), a big "HOLD LEFT!" sits
-  right above that pad, and the pad ring pulses. Learners also get a short line under it.
-- **Learning**: a player is learning an obstacle until they handled it right `COACH.learnCount` (2)
-  times (dog dodged, door passed, bird left with under 8% lost). Stored in save data, so it calms
-  down for good. Learners get a slow motion (0.45x, eased) from 1.2 s before the press until 0.6 s
-  after it. Slow motion changes only time, never distances, so the daily route stays the same.
-- **Mistakes**: a dog hit or spilling toward the bird shows a one-line explanation in the bubble. The
-  Game Over card always shows a tip for the cause (van door, manhole landing, dog, bird, or plain
-  spilling).
+  obstacle.
+- **Now**: the side to hold glows (orange gradient from the screen edge), a big "HOLD LEFT!" with a
+  short line under it sits right above that pad, and the pad ring pulses.
+- **Learning**: all of the above (and a slow motion, 0.45x eased, from 1.2 s before the press until
+  0.6 s after it) only shows until the player handled that obstacle right `COACH.learnCount` (2)
+  times (dog dodged, door passed, bird left with under 8% lost). Stored in save data. After that
+  only the small pad ring pulses, as in 1.0 (changed 2026-11-25: the owner found the permanent
+  "HOLD LEFT!" annoying). Slow motion changes only time, never distances, so the daily route stays
+  the same.
+- **Mistakes**: while learning, a dog hit or spilling toward the bird shows a one-line explanation
+  in the bubble. The Game Over card always shows a tip for the cause (van door, manhole landing,
+  dog, bird, or plain spilling).
 - Text follows the device language (Indonesian or English, see section 14b).
 
 ## 7. Difficulty: waves, not a ramp

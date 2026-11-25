@@ -487,20 +487,23 @@ export class GameScene extends Phaser.Scene {
     return this.taught[kind] < COACH.learnCount;
   }
 
-  /** Shows this frame's coaching and decides on the learner slow motion for the next frame. */
+  /**
+   * Shows this frame's coaching and decides on the slow motion for the next frame. Only while the
+   * player is still learning that obstacle; after that only the small pad ring remains.
+   */
   private updateCoach(): void {
     const req = this.failReason ? null : (this.coachReq as CoachRequest | null);
     const learning = req ? this.learning(req.kind) : false;
-    this.coach.update(req, learning, this.time.now);
+    this.coach.update(learning ? req : null, this.time.now);
     this.coachSlow = !!req && learning && req.lead <= COACH.slowLeadS && req.lead > -COACH.slowHoldS;
   }
 
   private mistake(kind: MistakeKind): void {
     this.lastMistake = { kind, at: this.runTime };
-    // The run goes on after these two, so explain right away. Door and manhole end the run and
-    // get their tip on the Game Over screen.
-    if (kind === 'dog') this.coach.explain('dogMiss', null, this.time.now);
-    if (kind === 'bird') this.coach.explain('birdMiss', null, this.time.now);
+    // The run goes on after these two, so explain right away (only while still learning). Door and
+    // manhole end the run and get their tip on the Game Over screen.
+    if (kind === 'dog' && this.learning('dog')) this.coach.explain('dogMiss', null, this.time.now);
+    if (kind === 'bird' && this.learning('bird')) this.coach.explain('birdMiss', null, this.time.now);
   }
 
   private learned(kind: TaughtKind): void {
