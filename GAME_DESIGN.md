@@ -344,8 +344,8 @@ pick weights (for example cones x3 in the construction zone, puddles x3 in the r
 4. **Share result**: text plus a generated image card. Web Share API when available, otherwise copy
    to clipboard. Includes the game link.
 5. **Settings**: name, sound, music, reset best, credits. Never blocks gameplay.
-6. **Name** (added 2026-11-24): an HTML dialog on the first open ("WHAT'S YOUR NAME?"), with a
-   RANDOM button for a quick pick. 2 to 12 characters (letters, digits, space, `.`, `_`, `-`), rude
+6. **Name** (added 2026-11-24): an HTML dialog on the first open ("WHAT'S YOUR NAME?"). The player
+   types their own name (the RANDOM button was removed in 1.1.2 at the owner's request). 2 to 12 characters (letters, digits, space, `.`, `_`, `-`), rude
    words in English and Indonesian are refused. Change it later in Settings.
 7. **Top scorers** (added 2026-11-24): ALL TIME and TODAY (daily challenge) tabs with the 10 best
    names; the player's row is highlighted, or their rank shows below when they are not in the top

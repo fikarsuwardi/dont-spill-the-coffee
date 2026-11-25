@@ -53,18 +53,3 @@ export function isBlockedName(name: string): boolean {
   const words = lower.split(/[^a-z0-9]+/).filter(Boolean).map(unleet);
   return words.some((w) => BLOCKED_WORDS.includes(w));
 }
-
-const FIRST = ['Speedy', 'Lucky', 'Calm', 'Brave', 'Swift', 'Sunny', 'Steady', 'Mighty', 'Happy', 'Zippy', 'Cosmic', 'Turbo'];
-const SECOND = ['Bean', 'Latte', 'Mocha', 'Cup', 'Brew', 'Foam', 'Crema', 'Kopi', 'Java', 'Drip'];
-
-/** A friendly random name such as "TurboLatte42" (always valid and at most 12 characters). */
-export function randomName(rand: () => number = Math.random): string {
-  const pick = <T>(list: readonly T[]): T => list[Math.floor(rand() * list.length) % list.length];
-  for (let i = 0; i < 8; i++) {
-    const base = pick(FIRST) + pick(SECOND);
-    const digits = String(Math.floor(rand() * 90) + 10);
-    const name = (base + digits).length <= NAME_MAX ? base + digits : base.slice(0, NAME_MAX);
-    if (nameProblem(name) === null) return name;
-  }
-  return 'Courier' + String(Math.floor(rand() * 900) + 100);
-}

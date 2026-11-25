@@ -1,5 +1,5 @@
 import { t } from '../i18n';
-import { NAME_MAX, cleanName, nameProblem, randomName, type NameProblem } from '../systems/playerName';
+import { NAME_MAX, cleanName, nameProblem, type NameProblem } from '../systems/playerName';
 import { audio } from '../audio/AudioEngine';
 
 const PROBLEM_TEXT: Record<NameProblem, Parameters<typeof t>[0]> = {
@@ -60,11 +60,7 @@ export function askName(options: NameDialogOptions = {}): Promise<string | null>
     input.setAttribute('enterkeyhint', 'go');
     input.setAttribute('aria-label', t('namePlaceholder'));
     input.value = options.initial ?? '';
-    const random = document.createElement('button');
-    random.type = 'button';
-    random.className = 'name-random';
-    random.textContent = t('nameRandom');
-    row.append(input, random);
+    row.append(input);
 
     const error = document.createElement('p');
     error.className = 'name-error';
@@ -98,12 +94,6 @@ export function askName(options: NameDialogOptions = {}): Promise<string | null>
     root.addEventListener('keydown', swallow);
     root.addEventListener('keyup', swallow);
 
-    random.addEventListener('click', () => {
-      audio.play('tap');
-      input.value = randomName();
-      error.textContent = '';
-      input.focus();
-    });
     input.addEventListener('input', () => {
       error.textContent = '';
     });

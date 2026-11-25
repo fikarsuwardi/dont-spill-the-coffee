@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { pickLang, t } from '../i18n';
 import { aboveQuery, decodeCount, decodeTop, entryPath, parentPath, writeBody } from '../online/firestoreRest';
-import { NAME_MAX, cleanName, isBlockedName, nameProblem, randomName } from './playerName';
-import { mulberry32 } from '../utils/random';
+import { NAME_MAX, cleanName, isBlockedName, nameProblem } from './playerName';
 import { SaveData, type KeyValueStore } from './saveData';
 
 function memoryStore(): KeyValueStore {
@@ -56,14 +55,6 @@ describe('player names', () => {
     }
     for (const ok of ['Kasur', 'Masuk', 'Pantai', 'Glass', 'Essex', 'Budi', 'Taiga']) {
       expect(isBlockedName(ok), ok).toBe(false);
-    }
-  });
-
-  it('suggests valid random names', () => {
-    const rand = mulberry32(7);
-    for (let i = 0; i < 200; i++) {
-      const name = randomName(rand);
-      expect(nameProblem(name), name).toBeNull();
     }
   });
 });
