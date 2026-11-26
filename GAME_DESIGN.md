@@ -340,7 +340,7 @@ pick weights (for example cones x3 in the construction zone, puddles x3 in the r
 2. **Gameplay**: distance at top center, coffee meter at top, combo when active. Pause button only
    after the player has finished at least one run.
 3. **Game Over**: SPILLED! or CUP DROPPED!, distance, best, "You were X m from your best.", big PLAY
-   AGAIN, Share, Support.
+   AGAIN, Share, TOP 10. (Support is in Settings only, owner decision 2026-11-26.)
 4. **Share result**: text plus a generated image card. Web Share API when available, otherwise copy
    to clipboard. Includes the game link.
 5. **Settings**: name, sound, music, reset best, credits. Never blocks gameplay.
@@ -444,8 +444,8 @@ zero copyright risk, zero download weight.
 
 Items 1 to 4 were approved by the owner on 2026-11-19. Item 5: the game is live at
 https://dont-spill-the-coffee.pages.dev and the share link uses the page's own address. The
-Support link is still open, so the Support button stays hidden. Both live in `LINKS` in
-`src/config.ts`.
+Support link is the owner's Ko-fi page https://ko-fi.com/freebenchtools (2026-11-26), shown as
+"SUPPORT THE DEVELOPER" in Settings only. Both live in `LINKS` in `src/config.ts`.
 
 1. **Control model**: tilt only. Milo traverses obstacles automatically; "avoiding" an obstacle
    means handling its effect on the cup with the right timing. No jump or lane button.

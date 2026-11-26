@@ -86,7 +86,7 @@ awning sometimes drips a coffee refill: keep the cup level to catch it.
 ### Links
 
 `LINKS` in `src/config.ts`: `game` (leave empty to share the page's own address) and `support`
-(the Support buttons stay hidden while it is empty).
+(the owner's Ko-fi page, shown in Settings only; the button hides when it is empty).
 
 ## Scripts
 

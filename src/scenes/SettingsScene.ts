@@ -16,7 +16,7 @@ export const NAME_CHANGED = 'name-changed';
 
 const PANEL = { w: 560, top: -470, bottom: 440 } as const;
 /** Extra panel height for the support button (under the data notice) when there is a link. */
-const SUPPORT_ROOM = 80;
+const SUPPORT_ROOM = 100;
 
 /**
  * Settings overlay, opened from Home only (never blocks gameplay): sound, music, reset best,

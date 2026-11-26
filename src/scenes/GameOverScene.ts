@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ART, LINKS, OUTLINE, PALETTE, REDUCED_MOTION, SCENES, TUNING } from '../config';
+import { ART, OUTLINE, PALETTE, REDUCED_MOTION, SCENES, TUNING } from '../config';
 import { drawShareCard, shareCardFile } from '../art/shareCard';
 import { t, type TextKey } from '../i18n';
 import { leaderboard } from '../online/leaderboard';
@@ -108,18 +108,11 @@ export class GameOverScene extends Phaser.Scene {
     const playAgain = new Button(this, 0, 222, 'PLAY AGAIN', { width: 420, height: 112, fontSize: 54 }, () => this.restart());
     items.push(playAgain);
 
-    const hasSupport = LINKS.support.length > 0;
+    // The support link lives in Settings only (owner decision 2026-11-26).
     const row: { label: string; opts: Partial<{ fill: number; shade: number; textColor: number }>; fn: () => void }[] = [
       { label: 'SHARE', opts: { fill: PALETTE.success, shade: 0x2aa873 }, fn: () => void this.share() },
       { label: t('leaderboard'), opts: { fill: PALETTE.courier, shade: ART.courierShade, textColor: PALETTE.text }, fn: () => this.openBoard() },
     ];
-    if (hasSupport) {
-      row.push({
-        label: 'SUPPORT',
-        opts: { fill: ART.white, shade: 0xd6d9e0, textColor: PALETTE.text },
-        fn: () => window.open(LINKS.support, '_blank', 'noopener'),
-      });
-    }
     const gap = 16;
     const bw = (CARD.w - 60 - gap * (row.length - 1)) / row.length;
     row.forEach((b, i) => {

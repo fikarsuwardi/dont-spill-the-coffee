@@ -93,7 +93,8 @@ needs a listen on real speakers and a phone.
 - [x] Home: best, Daily button, sound toggle, settings, credits and support link
 - [x] Settings: sound, music, reset best (two taps), credits, support (when the link is set)
 - [x] Pause button after the first finished run (also Esc or P), Pause overlay with RESUME and HOME
-- [ ] Owner to provide: public game URL (optional) and the Support link (`LINKS` in src/config.ts)
+- [x] Owner to provide: public game URL (optional) and the Support link (`LINKS` in src/config.ts):
+  Ko-fi link given 2026-11-26, see 1.2.1
 
 Verified: typecheck, 84 unit tests, production build, 0 console errors or warnings, 60 fps in the
 rain. Scripted checks: best saved and shown, gap line, daily route identical twice and normal runs
@@ -162,6 +163,10 @@ explanation, Game Over rank, score to beat and door tip. Test entries were delet
 - [x] Deploy (owner approved 2026-11-26): the live site serves the checked bundle; a ZZTest visit
   landed in D1 with city, region, country and provider filled by Cloudflare, bad JSON is refused
   (400), a GET on `/api/visit` only shows the game page; the test row was deleted
+- [x] 1.2.1 (owner request 2026-11-26): SUPPORT THE DEVELOPER in Settings opens
+  https://ko-fi.com/freebenchtools (Settings only, not on Game Over). Checked in the browser:
+  the button sits under the data notice with room above CLOSE, a tap opens the Ko-fi page in a
+  new tab, Game Over still shows only SHARE and TOP 10.
 
 Verified: typecheck, 104 unit tests (cleaning, the function against the columns of `schema.sql`,
 error paths), production build, Wrangler bundles the function, the INSERT runs on a local D1 with
