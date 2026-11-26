@@ -15,6 +15,8 @@ export const BESTS_RESET = 'bests-reset';
 export const NAME_CHANGED = 'name-changed';
 
 const PANEL = { w: 560, top: -470, bottom: 440 } as const;
+/** Extra panel height for the support button (under the data notice) when there is a link. */
+const SUPPORT_ROOM = 80;
 
 /**
  * Settings overlay, opened from Home only (never blocks gameplay): sound, music, reset best,
@@ -28,6 +30,7 @@ export class SettingsScene extends Phaser.Scene {
   private resetButton!: Button;
   private nameButton!: Button;
   private resetArmedUntil = 0;
+  private bottom: number = PANEL.bottom;
 
   constructor() {
     super(SCENES.settings);
@@ -37,8 +40,9 @@ export class SettingsScene extends Phaser.Scene {
     this.resetArmedUntil = 0;
     this.backdrop = this.add.rectangle(0, 0, 10, 10, ART.ink, 0.55).setOrigin(0, 0).setInteractive();
 
+    this.bottom = PANEL.bottom + (LINKS.support ? SUPPORT_ROOM : 0);
     const card = this.add.graphics();
-    const h = PANEL.bottom - PANEL.top;
+    const h = this.bottom - PANEL.top;
     card.fillStyle(ART.ink, 1);
     card.fillRoundedRect(-PANEL.w / 2, PANEL.top + 12, PANEL.w, h, 40);
     card.fillStyle(ART.white, 1);
@@ -70,13 +74,21 @@ export class SettingsScene extends Phaser.Scene {
     const credits = this.add
       .text(0, 142, CREDITS.join('\n'), { ...bodyText(22), lineSpacing: 6 })
       .setOrigin(0.5, 0);
-    const items: Phaser.GameObjects.GameObject[] = [card, title, this.nameButton, this.soundButton, this.musicButton, this.resetButton, creditsTitle, credits];
+    // What the visit log records (GAME_DESIGN section 14c), in the device language.
+    const notice = this.add
+      .text(0, credits.y + credits.height + 18, t('dataNotice'), {
+        ...bodyText(20),
+        align: 'center',
+        wordWrap: { width: PANEL.w - 90 },
+      })
+      .setOrigin(0.5, 0);
+    const items: Phaser.GameObjects.GameObject[] = [card, title, this.nameButton, this.soundButton, this.musicButton, this.resetButton, creditsTitle, credits, notice];
     if (LINKS.support) {
       items.push(
         new Button(
           this,
           0,
-          300,
+          notice.y + notice.height + 50,
           'SUPPORT THE DEVELOPER',
           { width: 440, height: 72, fontSize: 28, fill: PALETTE.courier, shade: ART.courierShade, textColor: PALETTE.text },
           () => window.open(LINKS.support, '_blank', 'noopener'),
@@ -86,7 +98,7 @@ export class SettingsScene extends Phaser.Scene {
     const close = new Button(
       this,
       0,
-      PANEL.bottom - 60,
+      this.bottom - 60,
       'CLOSE',
       { width: 220, height: 76, fontSize: 34, fill: ART.white, shade: 0xd6d9e0, textColor: PALETTE.text },
       () => this.close(),
@@ -163,7 +175,7 @@ export class SettingsScene extends Phaser.Scene {
   private layout(): void {
     const { w, h } = applyView(this);
     this.backdrop.setSize(w, h);
-    const fit = Math.min(1.2, (w - 40) / (PANEL.w + 20), (h - 40) / (PANEL.bottom - PANEL.top + 30));
+    const fit = Math.min(1.2, (w - 40) / (PANEL.w + 20), (h - 40) / (this.bottom - PANEL.top + 30));
     this.panel.setPosition(w / 2, h / 2 + 10).setScale(fit);
   }
 }

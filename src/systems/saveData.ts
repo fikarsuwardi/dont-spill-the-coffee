@@ -4,6 +4,8 @@
  * just forgets.
  */
 
+import { DEVICE_ID, randomDeviceId } from '../online/visitRecord';
+
 export interface KeyValueStore {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
@@ -111,6 +113,15 @@ export class SaveData {
   set name(value: string | null) {
     if (value) this.write('name', value);
     else this.remove('name');
+  }
+
+  /** Random id of this device for the visit log, made once (GAME_DESIGN section 14c). */
+  get deviceId(): string {
+    const raw = this.read<unknown>('device', null);
+    if (typeof raw === 'string' && DEVICE_ID.test(raw)) return raw;
+    const id = randomDeviceId();
+    this.write('device', id);
+    return id;
   }
 
   /** How often the player handled this obstacle the right way (coaching fades after a few). */

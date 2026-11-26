@@ -25,6 +25,9 @@
   tips) goes through `src/i18n.ts` and follows the device language: Indonesian on devices set to
   Indonesian, English otherwise. The 1.0 text stays English unless the owner asks.
 - Firebase: free Spark plan only. Never suggest or enable Blaze or billing.
+- Visit and device log (owner request 2026-11-26): one same-origin `POST /api/visit` per page load
+  into Cloudflare D1, free plan only. Never store IP addresses and never ask for GPS. If the log
+  starts recording something new, update the notice text (`dataNotice` in `src/i18n.ts`).
 
 ## Stack
 
@@ -35,6 +38,9 @@
 - Online top scorer board: Firebase project `dont-spill-the-coffee` (account fikarsuwardi@gmail.com,
   Spark plan, Firestore `asia-southeast2`, anonymous sign-in), used through its REST APIs with
   plain `fetch` (no Firebase SDK). See GAME_DESIGN section 14b.
+- Visit and device log: Cloudflare Pages Function `functions/api/visit.ts` writing to the D1
+  database `dstc-visits` (APAC, binding `DB` in `wrangler.toml`, table in `schema.sql`). See
+  GAME_DESIGN section 14c.
 
 ## Commands
 
@@ -102,6 +108,15 @@ and the game must be opened in a browser and checked (no console errors, flows w
 - Coaching: obstacles call `host.coach({ kind, side, lead, x })` with the game seconds until the
   press; `src/ui/Coach.ts` draws the bubble, glow and "HOLD LEFT!", and GameScene owns the learner
   slow motion. Text keys and `?lang=id` / `?lang=en` for testing are in `src/i18n.ts`.
+- Visit log: `src/online/visits.ts` sends (`logVisit()`, once per page load, from Home);
+  `src/online/visitRecord.ts` holds the pure mapping and the server-side cleaning, shared by the
+  game and the function and unit tested in `src/systems/visit.test.ts`. The function's INSERT must
+  keep matching `schema.sql` (a test checks it). The local preview has no function, so a 501 on
+  `/api/visit` there is expected.
+- Visit reports for the owner: from a neutral folder (for example the scratchpad), run
+  `"$W" d1 execute dstc-visits --remote --command "SELECT ..."`. Times are UTC (WIB = +7 h).
+  Test rows use names starting with `ZZTest`; delete them afterwards
+  (`DELETE FROM visits WHERE name LIKE 'ZZTest%'`).
 
 ## Release
 
@@ -114,6 +129,8 @@ and the game must be opened in a browser and checked (no console errors, flows w
   (do not modify that project). Deploy with it:
   `"$W" pages deploy dist --project-name dont-spill-the-coffee --branch main --commit-dirty=true`.
   The project already exists; never pass `--force` again (only `pages project create` needed it).
+  Run the deploy from this folder: that is how Wrangler picks up `functions/` and the D1 binding
+  in `wrangler.toml`.
 - Go through `PLAYTEST.md` on real devices before a public release.
 
 ## Docs

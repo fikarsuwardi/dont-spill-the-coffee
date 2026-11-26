@@ -1,0 +1,11 @@
+# Cloudflare Pages settings, read by `wrangler pages deploy` and `wrangler pages dev`.
+# The static game is dist/; functions/ adds POST /api/visit (GAME_DESIGN section 14c).
+name = "dont-spill-the-coffee"
+pages_build_output_dir = "./dist"
+compatibility_date = "2026-11-01"
+
+# Visit and device log. Schema in schema.sql.
+[[d1_databases]]
+binding = "DB"
+database_name = "dstc-visits"
+database_id = "edab374d-001a-4c63-822e-2aca4aff32b8"

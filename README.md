@@ -7,7 +7,8 @@ his own. You hold the left or right side of the screen to keep his oversized cup
 while the city throws obstacles at him.
 
 Built with Vite, TypeScript and Phaser 4. Static build on Cloudflare Pages, plus an online top
-scorer board on Firebase (free Spark plan).
+scorer board on Firebase (free Spark plan) and a private visit and device log (one Pages Function
+and a D1 database, Cloudflare free plan).
 
 **Live: https://dont-spill-the-coffee.pages.dev**
 
@@ -98,12 +99,16 @@ awning sometimes drips a coffee refill: keep the cup level to catch it.
 | `npm run preview` | Serve the production build locally (default http://localhost:4173) |
 
 Firestore rules for the board: `firebase deploy --only firestore:rules --project dont-spill-the-coffee`.
+Visit log table: `wrangler d1 execute dstc-visits --remote --file=schema.sql` (already applied).
 
 ## Project structure
 
 ```
 index.html            Page shell, viewport and touch settings
 public/               Copied as-is into dist/ (favicon, Cloudflare _headers)
+functions/api/visit.ts  Cloudflare Pages Function: POST /api/visit into D1 (visit log)
+schema.sql            D1 table for the visit log
+wrangler.toml         Pages settings: output dir and the D1 binding
 src/
   main.ts             Entry: loads fonts, then starts Phaser
   game.ts             Phaser game config and scene list
@@ -116,7 +121,8 @@ src/
                       contact detection. Everything except BalanceInput.ts is plain
                       TypeScript without Phaser and has unit tests.
   audio/              Web Audio synth: sound effects and the music loop
-  online/             Top scorer board: Firestore REST client and request helpers
+  online/             Top scorer board (Firestore REST client and request helpers) and the
+                      visit log sender and its shared cleaning rules
   i18n.ts             Text that follows the device language (Indonesian or English)
   ui/                 Buttons, HUD, coffee meter, combo badge, floating feedback, coaching,
                       name dialog
@@ -143,6 +149,8 @@ npm run deploy
 
 That builds and runs `wrangler pages deploy dist --project-name dont-spill-the-coffee --branch main`.
 Production: https://dont-spill-the-coffee.pages.dev. Each deploy also gets its own preview URL.
+Run it from the project folder: Wrangler then also uploads `functions/` and reads the D1 binding
+from `wrangler.toml`.
 
 ### Git integration (alternative)
 

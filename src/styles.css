@@ -172,3 +172,11 @@ noscript {
 .name-actions .name-cancel {
   background: #ffffff;
 }
+
+.name-note {
+  margin: 16px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.3;
+  color: #5b6170;
+}

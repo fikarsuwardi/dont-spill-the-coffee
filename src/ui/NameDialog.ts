@@ -82,7 +82,11 @@ export function askName(options: NameDialogOptions = {}): Promise<string | null>
     }
     actions.append(ok);
 
-    form.append(title, body, row, error, actions);
+    const note = document.createElement('p');
+    note.className = 'name-note';
+    note.textContent = t('dataNotice');
+
+    form.append(title, body, row, error, actions, note);
     root.append(form);
     document.body.append(root);
 

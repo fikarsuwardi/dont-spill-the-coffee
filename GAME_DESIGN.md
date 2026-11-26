@@ -374,6 +374,32 @@ plan, text follows the device language (Indonesian on Indonesian devices, Englis
 - Known limit: scores are posted by the game itself, so a determined cheater could post a fake
   score up to 100000. Moderation (deleting an entry) is done in the Firebase console.
 
+## 14c. Visit and device log (added 2026-11-26)
+
+Requested by the owner to learn which devices people play on and roughly where they are.
+Decisions: approximate city from the network (no permission prompt), one record every time the
+game is opened, stored privately (never shown on the boards), read by the owner by asking Claude.
+
+- One `POST /api/visit` per page load, sent from Home once the player has a name (on the first
+  open: right after the name dialog). Fire and forget: a failure is ignored and never retried, and
+  the game never waits for it. Not sent with `?offline=1`, `?debug=1` or from the dev server.
+- Sent by the game: a random device id (`dstc:device`, made by the game, not a fingerprint), the
+  player name and uid when known, the game version, the user agent, phone model and Android version
+  (User-Agent Client Hints: Chromium browsers only, empty on iPhone), language, platform, time zone,
+  screen and window size (CSS pixels), CPU cores and memory in GB (Chromium only).
+- Added by the server: the time (UTC) and city, region, country and internet provider from
+  Cloudflare (`request.cf`). The IP address is not stored.
+- Storage: Cloudflare D1 database `dstc-visits` (free plan, 100,000 writes a day), table `visits`
+  in `schema.sql`. The Pages Function `functions/api/visit.ts` rejects bodies over 4 KB, trims
+  every field (`src/online/visitRecord.ts`, unit tested) and inserts one row. Nothing can be read
+  back over the web. The Firestore quota of the boards is not touched.
+- Players are told in one line in the name dialog and in Settings (Indonesian law UU PDP asks for
+  notice): the game records the device type and approximate city for statistics.
+- Reports: Claude queries D1 with `wrangler d1 execute dstc-visits --remote --command "..."`.
+  Times are UTC; WIB is 7 hours later.
+- Known limits: a city read from mobile data is often the carrier's hub (often Jakarta), and
+  anyone could post fake rows (no sign-in), which only affects the statistics.
+
 ## 15. Art direction: Chunky Cartoon Coffee Chaos
 
 - Thick dark outlines (6 to 8 world px, color `#1F2430`), bold silhouettes, large shapes.
@@ -433,7 +459,8 @@ Support link is still open, so the Support button stays hidden. Both live in `LI
 ## 17. Out of scope (MVP)
 
 Ads, login, in-app purchases, multiple characters, skin shop, multiplayer, story, achievements,
-analytics. (The online top scorer board with anonymous sign-in was added on request, section 14b.)
+analytics. (The online top scorer board with anonymous sign-in was added on request, section 14b,
+and a private visit and device log, section 14c.)
 
 ## 18. Technical budget
 

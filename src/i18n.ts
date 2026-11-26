@@ -38,6 +38,8 @@ const EN = {
   nameTooShort: 'At least 2 letters.',
   nameBadChars: 'Letters, numbers, space . _ - only.',
   nameBlocked: 'Please pick a different name.',
+  // Visit log notice (name dialog and Settings).
+  dataNotice: 'This game records your device type and approximate city for statistics.',
   // Leaderboard.
   topScorers: 'TOP SCORERS',
   tabAllTime: 'ALL TIME',
@@ -89,6 +91,7 @@ const ID: Record<TextKey, string> = {
   nameTooShort: 'Minimal 2 huruf.',
   nameBadChars: 'Hanya huruf, angka, spasi . _ -',
   nameBlocked: 'Coba nama yang lain.',
+  dataNotice: 'Game ini mencatat jenis perangkat dan perkiraan kota untuk statistik.',
   topScorers: 'TOP SCORER',
   tabAllTime: 'SEPANJANG MASA',
   tabToday: 'HARI INI',

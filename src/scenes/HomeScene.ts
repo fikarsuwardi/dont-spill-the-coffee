@@ -3,6 +3,7 @@ import { ART, PALETTE, REDUCED_MOTION, SCENES } from '../config';
 import { audio } from '../audio/AudioEngine';
 import { t } from '../i18n';
 import { leaderboard, type Entry } from '../online/leaderboard';
+import { logVisit } from '../online/visits';
 import { Milo } from '../objects/Milo';
 import { StreetWorld } from '../objects/StreetWorld';
 import { localDateKey } from '../systems/daily';
@@ -168,9 +169,12 @@ export class HomeScene extends Phaser.Scene {
       askedForName = true;
       void askName().then((name) => {
         if (name) save.name = name;
+        logVisit();
         void leaderboard.sync().then(() => this.refreshTop());
       });
     } else {
+      // Once per page load (it ignores later calls).
+      logVisit();
       // Post any best that did not make it online yet (offline last time), then show the leader.
       void leaderboard.sync().then(() => this.refreshTop());
     }

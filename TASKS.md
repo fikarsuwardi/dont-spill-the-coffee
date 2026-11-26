@@ -152,6 +152,22 @@ validation and that typing never starts a run, Home pill, TOP 10 tabs and own-ro
 rename re-posts the entry, dog / bird / door bubbles and HOLD labels on screen, dog mistake
 explanation, Game Over rank, score to beat and door tip. Test entries were deleted afterwards.
 
+## 1.2: Visit and device log (requested 2026-11-26)
+
+- [x] Cloudflare D1 database `dstc-visits` (APAC, free plan) with the `visits` table (`schema.sql`)
+- [x] Pages Function `POST /api/visit`: size limit, field cleaning, place from Cloudflare, no IP
+- [x] Game sends one visit per page load from Home (after the name dialog on the first open),
+  fire and forget, off with `?offline=1`, in debug and on the dev server
+- [x] Notice line in the name dialog and in Settings (Indonesian or English)
+- [x] Deploy (owner approved 2026-11-26): the live site serves the checked bundle; a ZZTest visit
+  landed in D1 with city, region, country and provider filled by Cloudflare, bad JSON is refused
+  (400), a GET on `/api/visit` only shows the game page; the test row was deleted
+
+Verified: typecheck, 104 unit tests (cleaning, the function against the columns of `schema.sql`,
+error paths), production build, Wrangler bundles the function, the INSERT runs on a local D1 with
+the real schema. Browser (emulated phone, Indonesian): notice in the name dialog and in Settings
+above CLOSE, one POST to `/api/visit` per load, a device id is kept, no new console errors.
+
 ## Backlog (after 1.0)
 
 - Draw code textures at 2x for fully sharp art on high-DPI phones
@@ -161,4 +177,5 @@ explanation, Game Over rank, score to beat and door tip. Test entries were delet
 
 ## Not in scope (unless the owner asks)
 
-- Ads, login, IAP, skins, multiplayer, story, achievements, analytics (leaderboard added in 1.1)
+- Ads, login, IAP, skins, multiplayer, story, achievements, analytics (leaderboard added in 1.1,
+  private visit and device log in 1.2)
