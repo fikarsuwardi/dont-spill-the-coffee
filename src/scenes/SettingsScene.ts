@@ -15,12 +15,17 @@ export const BESTS_RESET = 'bests-reset';
 export const NAME_CHANGED = 'name-changed';
 
 const PANEL = { w: 560, top: -470, bottom: 440 } as const;
-/** Extra panel height for the support button (under the data notice) when there is a link. */
-const SUPPORT_ROOM = 100;
+/** Support buttons in one row under the data notice; a link left empty in `LINKS` is skipped. */
+const SUPPORT = [
+  { label: 'KO-FI', url: LINKS.support },
+  { label: 'TRAKTEER', url: LINKS.trakteer },
+].filter((link) => link.url);
+/** Space from the last content line to the panel bottom, so CLOSE (76 high) keeps a gap above it. */
+const CLOSE_ROOM = 130;
 
 /**
  * Settings overlay, opened from Home only (never blocks gameplay): sound, music, reset best,
- * credits and the support link.
+ * credits and the support links.
  */
 export class SettingsScene extends Phaser.Scene {
   private panel!: Phaser.GameObjects.Container;
@@ -40,16 +45,7 @@ export class SettingsScene extends Phaser.Scene {
     this.resetArmedUntil = 0;
     this.backdrop = this.add.rectangle(0, 0, 10, 10, ART.ink, 0.55).setOrigin(0, 0).setInteractive();
 
-    this.bottom = PANEL.bottom + (LINKS.support ? SUPPORT_ROOM : 0);
     const card = this.add.graphics();
-    const h = this.bottom - PANEL.top;
-    card.fillStyle(ART.ink, 1);
-    card.fillRoundedRect(-PANEL.w / 2, PANEL.top + 12, PANEL.w, h, 40);
-    card.fillStyle(ART.white, 1);
-    card.fillRoundedRect(-PANEL.w / 2, PANEL.top, PANEL.w, h, 40);
-    card.lineStyle(OUTLINE + 2, ART.ink, 1);
-    card.strokeRoundedRect(-PANEL.w / 2, PANEL.top, PANEL.w, h, 40);
-
     const title = this.add.text(0, PANEL.top + 70, 'SETTINGS', displayText(64)).setOrigin(0.5);
     const toggle = { width: 400, height: 84, fontSize: 36 };
     this.nameButton = new Button(
@@ -83,18 +79,37 @@ export class SettingsScene extends Phaser.Scene {
       })
       .setOrigin(0.5, 0);
     const items: Phaser.GameObjects.GameObject[] = [card, title, this.nameButton, this.soundButton, this.musicButton, this.resetButton, creditsTitle, credits, notice];
-    if (LINKS.support) {
-      items.push(
-        new Button(
-          this,
-          0,
-          notice.y + notice.height + 50,
-          'SUPPORT THE DEVELOPER',
-          { width: 440, height: 72, fontSize: 28, fill: PALETTE.courier, shade: ART.courierShade, textColor: PALETTE.text },
-          () => window.open(LINKS.support, '_blank', 'noopener'),
-        ),
-      );
+    this.bottom = PANEL.bottom;
+    if (SUPPORT.length) {
+      const supportTitle = this.add
+        .text(0, notice.y + notice.height + 28, 'SUPPORT THE DEVELOPER', bodyText(28))
+        .setOrigin(0.5, 0);
+      const gap = 20;
+      const height = 72;
+      const width = Math.min(440, (PANEL.w - 80 - gap * (SUPPORT.length - 1)) / SUPPORT.length);
+      const y = supportTitle.y + supportTitle.height + 14 + height / 2;
+      items.push(supportTitle);
+      SUPPORT.forEach((link, i) => {
+        items.push(
+          new Button(
+            this,
+            (i - (SUPPORT.length - 1) / 2) * (width + gap),
+            y,
+            link.label,
+            { width, height, fontSize: 28, fill: PALETTE.courier, shade: ART.courierShade, textColor: PALETTE.text },
+            () => window.open(link.url, '_blank', 'noopener'),
+          ),
+        );
+      });
+      this.bottom = Math.max(PANEL.bottom, y + height / 2 + CLOSE_ROOM);
     }
+    const h = this.bottom - PANEL.top;
+    card.fillStyle(ART.ink, 1);
+    card.fillRoundedRect(-PANEL.w / 2, PANEL.top + 12, PANEL.w, h, 40);
+    card.fillStyle(ART.white, 1);
+    card.fillRoundedRect(-PANEL.w / 2, PANEL.top, PANEL.w, h, 40);
+    card.lineStyle(OUTLINE + 2, ART.ink, 1);
+    card.strokeRoundedRect(-PANEL.w / 2, PANEL.top, PANEL.w, h, 40);
     const close = new Button(
       this,
       0,
@@ -176,6 +191,7 @@ export class SettingsScene extends Phaser.Scene {
     const { w, h } = applyView(this);
     this.backdrop.setSize(w, h);
     const fit = Math.min(1.2, (w - 40) / (PANEL.w + 20), (h - 40) / (this.bottom - PANEL.top + 30));
-    this.panel.setPosition(w / 2, h / 2 + 10).setScale(fit);
+    // The panel is taller below its origin than above it (support row), so center its real middle.
+    this.panel.setPosition(w / 2, h / 2 + 10 - ((PANEL.top + this.bottom) / 2) * fit).setScale(fit);
   }
 }

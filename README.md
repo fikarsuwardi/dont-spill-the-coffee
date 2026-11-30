@@ -85,8 +85,10 @@ awning sometimes drips a coffee refill: keep the cup level to catch it.
 
 ### Links
 
-`LINKS` in `src/config.ts`: `game` (leave empty to share the page's own address) and `support`
-(the owner's Ko-fi page, shown in Settings only; the button hides when it is empty).
+`LINKS` in `src/config.ts`: `game` (leave empty to share the page's own address), `support`
+(the owner's Ko-fi page) and `trakteer` (the owner's Trakteer page, since 1.2.2). Both support
+links are buttons under "SUPPORT THE DEVELOPER" in Settings only; a button hides when its link is
+empty.
 
 ## Scripts
 

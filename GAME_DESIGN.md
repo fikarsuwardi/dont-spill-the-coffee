@@ -444,8 +444,10 @@ zero copyright risk, zero download weight.
 
 Items 1 to 4 were approved by the owner on 2026-11-19. Item 5: the game is live at
 https://dont-spill-the-coffee.pages.dev and the share link uses the page's own address. The
-Support link is the owner's Ko-fi page https://ko-fi.com/freebenchtools (2026-11-26), shown as
-"SUPPORT THE DEVELOPER" in Settings only. Both live in `LINKS` in `src/config.ts`.
+Support links are the owner's Ko-fi page https://ko-fi.com/freebenchtools (2026-11-26) and
+Trakteer page https://trakteer.id/zulfikar_suwardi (2026-11-30, for supporters in Indonesia),
+shown as KO-FI and TRAKTEER under "SUPPORT THE DEVELOPER" in Settings only. They live in `LINKS`
+in `src/config.ts`.
 
 1. **Control model**: tilt only. Milo traverses obstacles automatically; "avoiding" an obstacle
    means handling its effect on the cup with the right timing. No jump or lane button.

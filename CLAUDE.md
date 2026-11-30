@@ -25,6 +25,9 @@
   tips) goes through `src/i18n.ts` and follows the device language: Indonesian on devices set to
   Indonesian, English otherwise. The 1.0 text stays English unless the owner asks.
 - Firebase: free Spark plan only. Never suggest or enable Blaze or billing.
+- Donation links (owner request 2026-11-26 for Ko-fi, 2026-11-30 for Trakteer): Settings links to
+  the owner's Ko-fi and Trakteer pages. They are plain outbound links: no payment code, SDK or
+  tracking in the game, and no other donation or payment feature unless the owner asks.
 - Visit and device log (owner request 2026-11-26): one same-origin `POST /api/visit` per page load
   into Cloudflare D1, free plan only. Never store IP addresses and never ask for GPS. If the log
   starts recording something new, update the notice text (`dataNotice` in `src/i18n.ts`).
@@ -86,7 +89,8 @@ and the game must be opened in a browser and checked (no console errors, flows w
   local date in `daily.ts`. Waves in `waves.ts`, environments in `environments.ts`; both are pure
   data used by the planner, so the daily route stays deterministic.
 - Links (game URL, support) and credits live in `config.ts`. Support is the owner's Ko-fi page
-  (https://ko-fi.com/freebenchtools, shared with their Bench Tools), shown in Settings only.
+  (https://ko-fi.com/freebenchtools, shared with their Bench Tools) and Trakteer page
+  (https://trakteer.id/zulfikar_suwardi, since 1.2.2), two buttons in Settings only.
 - Phaser tweens run on the real clock, so screenshots taken while stepping frames by hand can show
   half-finished tweens: wake the loop for a moment before judging visuals.
 - Audio: our own Web Audio synth in `src/audio/AudioEngine.ts` (Phaser audio is disabled with

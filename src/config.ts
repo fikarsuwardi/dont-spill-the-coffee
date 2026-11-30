@@ -229,11 +229,13 @@ export const FULL_CUP_FRACTION = 0.9;
 /**
  * Public links. Leave `game` empty to use the page's own address (works on any deploy, for
  * example a Cloudflare Pages *.pages.dev URL). `support` is the Ko-fi page shared with the owner's
- * Bench Tools (2026-11-26); its button is in Settings only, and stays hidden when empty.
+ * Bench Tools (2026-11-26) and `trakteer` the owner's Trakteer page for supporters in Indonesia
+ * (2026-11-30). Their buttons are in Settings only; an empty link hides its button.
  */
 export const LINKS = {
   game: '',
   support: 'https://ko-fi.com/freebenchtools',
+  trakteer: 'https://trakteer.id/zulfikar_suwardi',
 } as const;
 
 /**
