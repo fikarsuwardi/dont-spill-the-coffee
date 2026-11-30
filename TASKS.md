@@ -168,7 +168,7 @@ explanation, Game Over rank, score to beat and door tip. Test entries were delet
   the button sits under the data notice with room above CLOSE, a tap opens the Ko-fi page in a
   new tab, Game Over still shows only SHARE and TOP 10.
 - [x] 1.2.2 (owner request 2026-11-30): Settings shows SUPPORT THE DEVELOPER with two buttons,
-  KO-FI and TRAKTEER (https://trakteer.id/zulfikar_suwardi). The panel grows to fit the row and
+  KO-FI and TRAKTEER (https://trakteer.id/fikarsuwardi). The panel grows to fit the row and
   stays centered. Checked in the browser at 1024 x 768 and 375 x 812 (Indonesian): both buttons
   open the right page in a new tab, CLOSE keeps its gap, no console errors.
 

@@ -90,7 +90,7 @@ and the game must be opened in a browser and checked (no console errors, flows w
   data used by the planner, so the daily route stays deterministic.
 - Links (game URL, support) and credits live in `config.ts`. Support is the owner's Ko-fi page
   (https://ko-fi.com/freebenchtools, shared with their Bench Tools) and Trakteer page
-  (https://trakteer.id/zulfikar_suwardi, since 1.2.2), two buttons in Settings only.
+  (https://trakteer.id/fikarsuwardi, since 1.2.2), two buttons in Settings only.
 - Phaser tweens run on the real clock, so screenshots taken while stepping frames by hand can show
   half-finished tweens: wake the loop for a moment before judging visuals.
 - Audio: our own Web Audio synth in `src/audio/AudioEngine.ts` (Phaser audio is disabled with
