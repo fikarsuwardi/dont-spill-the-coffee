@@ -97,6 +97,12 @@ export function askName(options: NameDialogOptions = {}): Promise<string | null>
     };
     root.addEventListener('keydown', swallow);
     root.addEventListener('keyup', swallow);
+    // Phaser also listens for presses on the window (to track presses that start off the canvas),
+    // so a tap on this dialog would press the button under it (the text field sat on RESET BEST in
+    // Settings). Stopping them here keeps every tap on the dialog; the field and buttons still work.
+    for (const type of ['mousedown', 'mouseup', 'touchstart', 'touchend', 'touchcancel'] as const) {
+      root.addEventListener(type, (event) => event.stopPropagation());
+    }
 
     input.addEventListener('input', () => {
       error.textContent = '';

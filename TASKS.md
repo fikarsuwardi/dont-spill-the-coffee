@@ -190,6 +190,11 @@ above CLOSE, one POST to `/api/visit` per load, a device id is kept, no new cons
 - [x] Deployed (owner request covers it) and checked live on 2026-12-02 at 1280 x 800 and 375 x 812:
   the review reached the report, the button then said EDIT REVIEW, sound settings unchanged, no
   popup opened, offline kept the text, a run still plays. Test rows deleted afterwards
+- [x] 1.3.1 on 2026-12-02: the name dialog had the same tap-through as the review form had: in
+  Settings a tap on the name field pressed RESET BEST under it (two taps reset the best score).
+  It now stops mouse and touch events like ReviewDialog. Reproduced on the live 1.3.0, then
+  checked fixed at 1280 x 800 and 375 x 812: first-visit name on Home, Settings name field,
+  Cancel and OK press nothing underneath, the best score stays, the Settings buttons still work
 
 Verified: typecheck, 115 unit tests, production build; in a browser (desktop and 375 x 812,
 English and Indonesian) against a local copy of the report server: sent, edited, offline, no new
