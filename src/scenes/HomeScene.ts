@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
-import { ART, PALETTE, REDUCED_MOTION, SCENES } from '../config';
+import { ART, ONLINE, PALETTE, REDUCED_MOTION, SCENES } from '../config';
 import { audio } from '../audio/AudioEngine';
 import { t } from '../i18n';
 import { leaderboard, type Entry } from '../online/leaderboard';
+import { fetchMilestone, playersLine } from '../online/players';
 import { logVisit } from '../online/visits';
 import { Milo } from '../objects/Milo';
 import { StreetWorld } from '../objects/StreetWorld';
@@ -21,6 +22,8 @@ import { applyView } from '../ui/view';
 
 /** Asked once per page load at most, even when storage is blocked and the name cannot be kept. */
 let askedForName = false;
+/** The player count is fetched once per page load (Home is created again after every run). */
+let playersFetched = false;
 
 /**
  * Home: logo, Milo holding his coffee and one huge PLAY button (the first run starts in under
@@ -38,6 +41,7 @@ export class HomeScene extends Phaser.Scene {
   private soundButton!: IconButton;
   private settingsButton!: IconButton;
   private creditsLink!: Phaser.GameObjects.Text;
+  private playersText!: Phaser.GameObjects.Text;
   private trophyButton!: IconButton;
   private topLine!: Phaser.GameObjects.Container;
   private topLineText!: Phaser.GameObjects.Text;
@@ -133,6 +137,11 @@ export class HomeScene extends Phaser.Scene {
       })
       .on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, () => this.openSettings());
     this.trophyButton = new IconButton(this, 0, 0, 'trophy', () => this.openBoard());
+    // "Played by 400+ people", only from 100 players (src/online/players.ts).
+    this.playersText = this.add
+      .text(0, 0, '', { ...bodyText(26, ART.white), stroke: hex(ART.ink), strokeThickness: 6 })
+      .setOrigin(0.5);
+    this.refreshPlayers();
     // Top scorer pill at the top: tap it for the full board.
     this.topLineBg = this.add.graphics();
     this.topLineText = this.add.text(0, 0, '', bodyText(30)).setOrigin(0.5);
@@ -179,6 +188,20 @@ export class HomeScene extends Phaser.Scene {
       void leaderboard.sync().then(() => this.refreshTop());
     }
     this.refreshTop();
+  }
+
+  /** Shows the last known player count, then asks the server once per page load. */
+  private refreshPlayers(): void {
+    this.playersText.setText(playersLine(save.players));
+    if (playersFetched || !ONLINE.enabled) return;
+    playersFetched = true;
+    void fetchMilestone(ONLINE.timeoutMs).then((milestone) => {
+      if (milestone <= save.players) return;
+      save.players = milestone;
+      if (!this.alive) return;
+      this.playersText.setText(playersLine(milestone));
+      this.layout();
+    });
   }
 
   /** "TOP SCORER Name 1234 m" from the online board (hidden while unknown or offline). */
@@ -286,6 +309,18 @@ export class HomeScene extends Phaser.Scene {
       this.dailyButton.setPosition(w / 2 + 230, mid);
       this.dailyBadge.setPosition(w / 2 + 360, mid - 52);
       this.creditsLink.setPosition(w / 2 + 230, mid + 84);
+    }
+    // Player count: under the tagline when there is room above Milo's head (tall screens), else
+    // under the credits link, else hidden.
+    const belowTagline = taglineY + 58;
+    const belowCredits = this.creditsLink.y + 44;
+    const shown = this.playersText.text !== '';
+    if (shown && belowTagline + 18 <= headTop - 8) {
+      this.playersText.setPosition(w / 2, belowTagline).setVisible(true);
+    } else if (shown && belowCredits + 18 <= h - 6) {
+      this.playersText.setPosition(this.creditsLink.x, belowCredits).setVisible(true);
+    } else {
+      this.playersText.setVisible(false);
     }
     this.settingsButton.setPosition(62, 62);
     this.soundButton.setPosition(w - 62, 62);

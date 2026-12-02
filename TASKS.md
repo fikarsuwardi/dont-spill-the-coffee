@@ -200,6 +200,14 @@ Verified: typecheck, 115 unit tests, production build; in a browser (desktop and
 English and Indonesian) against a local copy of the report server: sent, edited, offline, no new
 console errors, a run still plays.
 
+## 1.4: Player count on Home (requested 2026-12-02)
+
+- [x] `src/online/players.ts` (milestone check, line in both languages, one GET per page load) and
+  `save.players` (`dstc:players`, never goes down), with unit tests
+- [x] Home: under the tagline on tall screens, under the credits link on wide ones; checked in a
+  browser at 375 x 812 (English) and 1280 x 720 (Indonesian) with a stored 400, no console errors.
+  Hidden below 100 players (the live game has 10 on 2026-12-02)
+
 ## Backlog (after 1.0)
 
 - Draw code textures at 2x for fully sharp art on high-DPI phones

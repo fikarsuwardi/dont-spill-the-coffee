@@ -336,7 +336,7 @@ pick weights (for example cones x3 in the construction zone, puddles x3 in the r
 ## 14. Screens
 
 1. **Home**: logo, Milo holding coffee, large PLAY, best distance, Daily Challenge button, sound
-   toggle, support / credits link.
+   toggle, support / credits link, and from 100 players a rounded player count (section 14e).
 2. **Gameplay**: distance at top center, coffee meter at top, combo when active. Pause button only
    after the player has finished at least one run.
 3. **Game Over**: SPILLED! or CUP DROPPED!, distance, best, "You were X m from your best.", big PLAY
@@ -423,6 +423,20 @@ publicly; the only entry point is Settings, and only after the first finished ru
 - The server accepts only https://dont-spill-the-coffee.pages.dev, so local builds always fail to
   send (expected).
 
+## 14e. Player count on Home (added 2026-12-02, 1.4.0)
+
+Requested by the owner: players see how many people have played. Decisions: always visible on
+Home, rounded down to a milestone (100+, 200+ ... 900+, then 1,000+, 2,000+ ... then 10,000+ ...),
+nothing below 100 players.
+
+- "Played by 400+ people" / "Sudah dimainkan 400+ orang" (device language, `playedBy` in
+  `src/i18n.ts`), white with the ink outline, under the tagline (or the top scorer pill) when there
+  is room above Milo's head, otherwise under the credits link, otherwise hidden.
+- One `GET https://laporan-game.pages.dev/api/pemain?game=dont-spill-the-coffee` per page load,
+  never waited for. The owner's report site counts unique devices in `dstc-visits` (no bots, no
+  `ZZTest` rows), recounts at most once an hour and only ever returns the rounded number. The
+  game keeps the last one in `dstc:players` so it shows at once and offline; it never goes down.
+
 ## 15. Art direction: Chunky Cartoon Coffee Chaos
 
 - Thick dark outlines (6 to 8 world px, color `#1F2430`), bold silhouettes, large shapes.
@@ -485,15 +499,17 @@ in `src/config.ts`.
 
 Ads, login, in-app purchases, multiple characters, skin shop, multiplayer, story, achievements,
 analytics. (The online top scorer board with anonymous sign-in was added on request, section 14b,
-a private visit and device log, section 14c, and private player reviews, section 14d.)
+a private visit and device log, section 14c, private player reviews, section 14d, and a rounded
+player count on Home, section 14e.)
 
 ## 18. Technical budget
 
 - Initial download under 3 MB (target under 1 MB gzipped). Measured for 1.0.0: about 460 KB
   gzipped (Phaser 380 KB, game 34 KB, CSS 13 KB, two Fredoka weights 32 KB); 1.8 MB on disk.
 - No runtime requests to third-party servers (fonts are bundled), except the owner-approved top
-  scorer board (Firebase, section 14b) and the review form (the owner's report site, section 14d,
-  only when the player taps SEND). The game never waits for them.
+  scorer board (Firebase, section 14b), the review form (the owner's report site, section 14d,
+  only when the player taps SEND) and the player count (the same site, section 14e, one read per
+  page load). The game never waits for them.
 - 60 fps on mid-range phones. Placeholder art is drawn in code at boot. Game logic costs about
   0.3 ms per frame; a 45 s real-time run keeps 35 objects, under 10 tweens and a flat 30 MB heap.
 - Rendering: the canvas renders at up to 2x world units (RENDER_SCALE, capped at 3 million canvas

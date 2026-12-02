@@ -5,6 +5,7 @@
  */
 
 import { REVIEW_NAME_MAX, REVIEW_TEXT_MAX, isScore, type SentReview } from '../online/review';
+import { readMilestone } from '../online/players';
 import { DEVICE_ID, randomDeviceId } from '../online/visitRecord';
 
 export interface KeyValueStore {
@@ -177,6 +178,19 @@ export class SaveData {
   set auth(value: AuthSession | null) {
     if (value) this.write('auth', value);
     else this.remove('auth');
+  }
+
+  /**
+   * Last player count milestone shown on Home (see src/online/players.ts). It never goes down:
+   * a smaller number is ignored.
+   */
+  get players(): number {
+    return readMilestone(this.read<unknown>('players', 0));
+  }
+
+  set players(value: number) {
+    const next = readMilestone(value);
+    if (next > this.players) this.write('players', next);
   }
 
   private read<T>(key: string, fallback: T): T {

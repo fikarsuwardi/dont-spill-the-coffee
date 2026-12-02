@@ -19,8 +19,9 @@
 - Chat with the owner (Fikar) in Bahasa Indonesia. Code, comments, docs and in-game text stay in English.
 - Work only inside this folder. Do not create or modify any other project.
 - Initial download must stay under 3 MB. No runtime requests to third-party servers, except the
-  online top scorer board (Firebase), which the owner explicitly requested on 2026-11-24, and the
-  player review form (the owner's report site, requested 2026-12-02).
+  online top scorer board (Firebase), which the owner explicitly requested on 2026-11-24, the
+  player review form (the owner's report site, requested 2026-12-02) and the player count on Home
+  (the same report site, requested 2026-12-02).
 - Never use copyrighted characters, music, logos or assets. Audio is synthesized with Web Audio.
 - Language (owner decision 2026-11-24): text added since 1.1 (name entry, top scorers, coaching,
   tips) goes through `src/i18n.ts` and follows the device language: Indonesian on devices set to
@@ -39,6 +40,13 @@
   again replaces it); no IP is stored. It is the second allowed runtime request to another server
   (Firebase is the first). Code: `src/online/review.ts` (pure, tested), `src/ui/ReviewDialog.ts`,
   last sent review in `dstc:review`. The server only accepts the live origin, so localhost gets 403.
+- Player count on Home (owner request 2026-12-02, 1.4.0): "Played by 400+ people" ("Sudah
+  dimainkan 400+ orang"), a rounded number (100+, 200+ ... 900+, 1,000+ ...) that shows only from
+  100 players and never goes down. One `GET https://laporan-game.pages.dev/api/pemain?game=dont-spill-the-coffee`
+  per page load (read only, nothing about the device is sent; any origin may read it), off with
+  `?offline=1`. Last number in `dstc:players`. The exact count stays private to the owner's report.
+  Code: `src/online/players.ts`, `HomeScene.refreshPlayers` (under the tagline on tall screens,
+  under the credits link on wide ones, hidden when neither fits).
 
 ## Stack
 

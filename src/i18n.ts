@@ -96,6 +96,8 @@ const EN = {
   reviewFailed: 'Could not send your review. Please try again later.',
   reviewBusy: 'Too many reviews right now. Please try again later.',
   reviewThanks: 'Thank you! Your review was sent.',
+  // Player count on Home (rounded milestone, see src/online/players.ts).
+  playedBy: 'Played by {count}+ people',
 } as const;
 
 export type TextKey = keyof typeof EN;
@@ -162,6 +164,7 @@ const ID: Record<TextKey, string> = {
   reviewFailed: 'Review gagal dikirim. Coba lagi nanti.',
   reviewBusy: 'Sedang terlalu banyak review. Coba lagi nanti.',
   reviewThanks: 'Terima kasih! Review kamu sudah terkirim.',
+  playedBy: 'Sudah dimainkan {count}+ orang',
 };
 
 const TABLES: Record<Lang, Record<TextKey, string>> = { en: EN, id: ID };
