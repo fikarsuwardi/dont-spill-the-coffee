@@ -343,7 +343,8 @@ pick weights (for example cones x3 in the construction zone, puddles x3 in the r
    AGAIN, Share, TOP 10. (Support is in Settings only, owner decision 2026-11-26.)
 4. **Share result**: text plus a generated image card. Web Share API when available, otherwise copy
    to clipboard. Includes the game link.
-5. **Settings**: name, sound, music, reset best, credits. Never blocks gameplay.
+5. **Settings**: name, sound, music, reset best, WRITE A REVIEW (after the first run, section
+   14d), credits. Never blocks gameplay.
 6. **Name** (added 2026-11-24): an HTML dialog on the first open ("WHAT'S YOUR NAME?"). The player
    types their own name (the RANDOM button was removed in 1.1.2 at the owner's request). 2 to 12 characters (letters, digits, space, `.`, `_`, `-`), rude
    words in English and Indonesian are refused. Change it later in Settings.
@@ -399,6 +400,28 @@ game is opened, stored privately (never shown on the boards), read by the owner 
   Times are UTC; WIB is 7 hours later.
 - Known limits: a city read from mobile data is often the carrier's hub (often Jakarta), and
   anyone could post fake rows (no sign-in), which only affects the statistics.
+
+## 14d. Player reviews (added 2026-12-02, 1.3.0)
+
+Requested by the owner to hear what players think. Decisions: score 1 to 10 (required), text
+(optional, up to 1000 characters), a name or anonymous; only the owner reads them, never shown
+publicly; the only entry point is Settings, and only after the first finished run.
+
+- Settings shows WRITE A REVIEW once `save.playedOnce` is set (EDIT REVIEW after one was sent). No
+  pop-ups, nothing on Game Over, nothing during a run.
+- The form is an HTML dialog (`src/ui/ReviewDialog.ts`) like the name dialog: ten score buttons
+  (a radio group), a text area, the name (prefilled) with "Send anonymously", a hidden honeypot
+  field for bots and a note that only the developer reads reviews and that sending again replaces
+  the earlier one.
+- Sent with `fetch` to `https://laporan-game.pages.dev/api/review` (the owner's report site, its
+  own project), JSON as plain text so there is no CORS preflight: game, device id, score, text,
+  name, anonymous, version, language and the honeypot. 204 saved, 429 too many right now, anything
+  else (or a failed request) could not send. Offline or `?offline=1`: nothing is sent and the
+  form says so. What the player typed is never cleared on failure.
+- One review per device and game; sending again replaces it. The server stores no IP. The last
+  sent review is kept in `dstc:review` to prefill the form.
+- The server accepts only https://dont-spill-the-coffee.pages.dev, so local builds always fail to
+  send (expected).
 
 ## 15. Art direction: Chunky Cartoon Coffee Chaos
 
@@ -462,14 +485,15 @@ in `src/config.ts`.
 
 Ads, login, in-app purchases, multiple characters, skin shop, multiplayer, story, achievements,
 analytics. (The online top scorer board with anonymous sign-in was added on request, section 14b,
-and a private visit and device log, section 14c.)
+a private visit and device log, section 14c, and private player reviews, section 14d.)
 
 ## 18. Technical budget
 
 - Initial download under 3 MB (target under 1 MB gzipped). Measured for 1.0.0: about 460 KB
   gzipped (Phaser 380 KB, game 34 KB, CSS 13 KB, two Fredoka weights 32 KB); 1.8 MB on disk.
 - No runtime requests to third-party servers (fonts are bundled), except the owner-approved top
-  scorer board (Firebase, section 14b). The game never waits for it.
+  scorer board (Firebase, section 14b) and the review form (the owner's report site, section 14d,
+  only when the player taps SEND). The game never waits for them.
 - 60 fps on mid-range phones. Placeholder art is drawn in code at boot. Game logic costs about
   0.3 ms per frame; a 45 s real-time run keeps 35 objects, under 10 tweens and a flat 30 MB heap.
 - Rendering: the canvas renders at up to 2x world units (RENDER_SCALE, capped at 3 million canvas

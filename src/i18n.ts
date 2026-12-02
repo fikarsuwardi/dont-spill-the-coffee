@@ -78,6 +78,24 @@ const EN = {
   tipDog: 'Tip: when the dog jumps, HOLD LEFT to lift the cup away.',
   tipBird: 'Tip: a bird on the cup pulls it over. Hold the other side.',
   tipSpill: 'Tip: tap against the lean. Holding one side too long spills.',
+  // Player review (Settings, after the first run).
+  reviewWrite: 'WRITE A REVIEW',
+  reviewEdit: 'EDIT REVIEW',
+  reviewTitle: 'YOUR REVIEW',
+  reviewScore: 'Score (1 to 10)',
+  reviewText: 'Your review (optional)',
+  reviewTextPlaceholder: 'What did you like? What could be better?',
+  reviewName: 'Name',
+  reviewNamePlaceholder: 'Your name',
+  reviewAnonymous: 'Send anonymously',
+  reviewNote: 'Only the developer reads reviews. They are not shown publicly. Sending again replaces your earlier review.',
+  reviewSend: 'SEND',
+  reviewCancel: 'CANCEL',
+  reviewNoScore: 'Pick a score from 1 to 10.',
+  reviewOffline: 'You are offline. Connect to the internet and try again.',
+  reviewFailed: 'Could not send your review. Please try again later.',
+  reviewBusy: 'Too many reviews right now. Please try again later.',
+  reviewThanks: 'Thank you! Your review was sent.',
 } as const;
 
 export type TextKey = keyof typeof EN;
@@ -127,6 +145,23 @@ const ID: Record<TextKey, string> = {
   tipDog: 'Tips: saat anjing melompat, TAHAN KIRI untuk mengangkat gelas.',
   tipBird: 'Tips: burung di gelas menariknya miring. Tahan sisi sebaliknya.',
   tipSpill: 'Tips: tekan sisi yang berlawanan dengan miringnya. Menahan terlalu lama bikin tumpah.',
+  reviewWrite: 'TULIS REVIEW',
+  reviewEdit: 'UBAH REVIEW',
+  reviewTitle: 'REVIEW KAMU',
+  reviewScore: 'Skor (1 sampai 10)',
+  reviewText: 'Review (boleh kosong)',
+  reviewTextPlaceholder: 'Apa yang kamu suka? Apa yang bisa lebih baik?',
+  reviewName: 'Nama',
+  reviewNamePlaceholder: 'Namamu',
+  reviewAnonymous: 'Kirim sebagai anonim',
+  reviewNote: 'Review hanya dibaca pembuat game dan tidak ditampilkan ke publik. Kalau dikirim lagi, review lamamu diganti.',
+  reviewSend: 'KIRIM',
+  reviewCancel: 'BATAL',
+  reviewNoScore: 'Pilih skor 1 sampai 10.',
+  reviewOffline: 'Kamu sedang offline. Sambungkan internet lalu coba lagi.',
+  reviewFailed: 'Review gagal dikirim. Coba lagi nanti.',
+  reviewBusy: 'Sedang terlalu banyak review. Coba lagi nanti.',
+  reviewThanks: 'Terima kasih! Review kamu sudah terkirim.',
 };
 
 const TABLES: Record<Lang, Record<TextKey, string>> = { en: EN, id: ID };

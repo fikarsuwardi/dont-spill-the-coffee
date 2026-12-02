@@ -4,6 +4,7 @@
  * just forgets.
  */
 
+import { REVIEW_NAME_MAX, REVIEW_TEXT_MAX, isScore, type SentReview } from '../online/review';
 import { DEVICE_ID, randomDeviceId } from '../online/visitRecord';
 
 export interface KeyValueStore {
@@ -122,6 +123,23 @@ export class SaveData {
     const id = randomDeviceId();
     this.write('device', id);
     return id;
+  }
+
+  /** The last review this player sent (prefills the form, Settings then says EDIT REVIEW). */
+  get review(): SentReview | null {
+    const raw = this.read<Partial<Record<keyof SentReview, unknown>> | null>('review', null);
+    if (!raw || !isScore(raw.score)) return null;
+    return {
+      score: raw.score,
+      text: typeof raw.text === 'string' ? raw.text.slice(0, REVIEW_TEXT_MAX) : '',
+      name: typeof raw.name === 'string' ? raw.name.slice(0, REVIEW_NAME_MAX) : '',
+      anonymous: raw.anonymous === true,
+    };
+  }
+
+  set review(value: SentReview | null) {
+    if (value) this.write('review', value);
+    else this.remove('review');
   }
 
   /** How often the player handled this obstacle the right way (coaching fades after a few). */

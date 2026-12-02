@@ -177,6 +177,22 @@ error paths), production build, Wrangler bundles the function, the INSERT runs o
 the real schema. Browser (emulated phone, Indonesian): notice in the name dialog and in Settings
 above CLOSE, one POST to `/api/visit` per load, a device id is kept, no new console errors.
 
+## 1.3: Player reviews (requested 2026-12-02)
+
+- [x] Request body, score check and answer mapping in `src/online/review.ts` with unit tests;
+  last sent review in `dstc:review`
+- [x] Settings: WRITE A REVIEW / EDIT REVIEW only after the first run, panel reflows (checked in a
+  browser at a short landscape desktop and at 375 x 812)
+- [x] Review dialog: score required, text, name or anonymous, offline message, `?offline=1`,
+  failure keeps the text, thank-you after sending, Settings stays open underneath
+- [x] Taps on the dialog never reach the Settings buttons under it (Phaser also listens on the
+  window; the dialog stops mouse and touch events)
+- [ ] Deploy (ask the owner) and one live test review
+
+Verified: typecheck, 115 unit tests, production build; in a browser (desktop and 375 x 812,
+English and Indonesian) against a local copy of the report server: sent, edited, offline, no new
+console errors, a run still plays.
+
 ## Backlog (after 1.0)
 
 - Draw code textures at 2x for fully sharp art on high-DPI phones
@@ -187,4 +203,4 @@ above CLOSE, one POST to `/api/visit` per load, a device id is kept, no new cons
 ## Not in scope (unless the owner asks)
 
 - Ads, login, IAP, skins, multiplayer, story, achievements, analytics (leaderboard added in 1.1,
-  private visit and device log in 1.2)
+  private visit and device log in 1.2, private player reviews in 1.3)

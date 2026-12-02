@@ -5,6 +5,7 @@ import { t } from '../i18n';
 import { leaderboard } from '../online/leaderboard';
 import { save } from '../systems/saveData';
 import { askName, isNameDialogOpen } from '../ui/NameDialog';
+import { askReview, isReviewDialogOpen } from '../ui/ReviewDialog';
 import { Button } from '../ui/Button';
 import { bodyText, displayText } from '../ui/textStyles';
 import { applyView } from '../ui/view';
@@ -22,10 +23,12 @@ const SUPPORT = [
 ].filter((link) => link.url);
 /** Space from the last content line to the panel bottom, so CLOSE (76 high) keeps a gap above it. */
 const CLOSE_ROOM = 130;
+/** Distance between the stacked buttons (84 high). */
+const ROW = 105;
 
 /**
  * Settings overlay, opened from Home only (never blocks gameplay): sound, music, reset best,
- * credits and the support links.
+ * the review form (after the first run), credits and the support links.
  */
 export class SettingsScene extends Phaser.Scene {
   private panel!: Phaser.GameObjects.Container;
@@ -34,6 +37,7 @@ export class SettingsScene extends Phaser.Scene {
   private musicButton!: Button;
   private resetButton!: Button;
   private nameButton!: Button;
+  private reviewButton: Button | null = null;
   private resetArmedUntil = 0;
   private bottom: number = PANEL.bottom;
 
@@ -66,9 +70,21 @@ export class SettingsScene extends Phaser.Scene {
       { ...toggle, fill: ART.white, shade: 0xd6d9e0, textColor: PALETTE.danger },
       () => this.reset(),
     );
-    const creditsTitle = this.add.text(0, 112, 'CREDITS', bodyText(30)).setOrigin(0.5);
+    // WRITE A REVIEW (owner request 2026-12-02) only after the first run; the rest moves down a row.
+    this.reviewButton = save.playedOnce
+      ? new Button(
+          this,
+          0,
+          25 + ROW,
+          '',
+          { ...toggle, fontSize: 30, fill: PALETTE.courier, shade: ART.courierShade, textColor: PALETTE.text },
+          () => void this.openReview(),
+        )
+      : null;
+    const shift = this.reviewButton ? ROW : 0;
+    const creditsTitle = this.add.text(0, 112 + shift, 'CREDITS', bodyText(30)).setOrigin(0.5);
     const credits = this.add
-      .text(0, 142, CREDITS.join('\n'), { ...bodyText(22), lineSpacing: 6 })
+      .text(0, 142 + shift, CREDITS.join('\n'), { ...bodyText(22), lineSpacing: 6 })
       .setOrigin(0.5, 0);
     // What the visit log records (GAME_DESIGN section 14c), in the device language.
     const notice = this.add
@@ -79,7 +95,8 @@ export class SettingsScene extends Phaser.Scene {
       })
       .setOrigin(0.5, 0);
     const items: Phaser.GameObjects.GameObject[] = [card, title, this.nameButton, this.soundButton, this.musicButton, this.resetButton, creditsTitle, credits, notice];
-    this.bottom = PANEL.bottom;
+    if (this.reviewButton) items.push(this.reviewButton);
+    this.bottom = PANEL.bottom + shift;
     if (SUPPORT.length) {
       const supportTitle = this.add
         .text(0, notice.y + notice.height + 28, 'SUPPORT THE DEVELOPER', bodyText(28))
@@ -101,7 +118,7 @@ export class SettingsScene extends Phaser.Scene {
           ),
         );
       });
-      this.bottom = Math.max(PANEL.bottom, y + height / 2 + CLOSE_ROOM);
+      this.bottom = Math.max(this.bottom, y + height / 2 + CLOSE_ROOM);
     }
     const h = this.bottom - PANEL.top;
     card.fillStyle(ART.ink, 1);
@@ -168,8 +185,16 @@ export class SettingsScene extends Phaser.Scene {
     this.scene.get(SCENES.home).events.emit(NAME_CHANGED);
   }
 
+  /** Opens the review form; after a review was sent the button reads EDIT REVIEW. */
+  private async openReview(): Promise<void> {
+    if (isNameDialogOpen() || isReviewDialogOpen()) return;
+    await askReview();
+    if (this.sys.isActive()) this.refreshLabels();
+  }
+
   private refreshLabels(): void {
     this.nameButton.setLabel(t('nameSetting', { name: save.name ?? '?' }));
+    this.reviewButton?.setLabel(t(save.review ? 'reviewEdit' : 'reviewWrite'));
     const s = save.settings;
     for (const [button, on, name] of [
       [this.soundButton, s.sound, 'SOUND'],
@@ -183,7 +208,7 @@ export class SettingsScene extends Phaser.Scene {
   }
 
   private close(): void {
-    if (isNameDialogOpen()) return;
+    if (isNameDialogOpen() || isReviewDialogOpen()) return;
     this.scene.stop();
   }
 

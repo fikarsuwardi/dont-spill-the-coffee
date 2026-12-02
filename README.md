@@ -7,8 +7,9 @@ his own. You hold the left or right side of the screen to keep his oversized cup
 while the city throws obstacles at him.
 
 Built with Vite, TypeScript and Phaser 4. Static build on Cloudflare Pages, plus an online top
-scorer board on Firebase (free Spark plan) and a private visit and device log (one Pages Function
-and a D1 database, Cloudflare free plan).
+scorer board on Firebase (free Spark plan), a private visit and device log (one Pages Function
+and a D1 database, Cloudflare free plan) and a private review form (since 1.3.0: reviews go to the
+owner's report site and are never shown publicly).
 
 **Live: https://dont-spill-the-coffee.pages.dev**
 
@@ -76,8 +77,9 @@ Sound and music start after the first tap or key press (browsers block audio bef
 audio is synthesized in code.
 
 Home: PLAY (or Space / Enter), DAILY CHALLENGE (or D: today's fixed route with its own best), the
-gear opens Settings (sound, music, reset best, credits), the speaker mutes everything. After your
-first finished run a pause button appears in the run (or press Esc / P).
+gear opens Settings (sound, music, reset best, credits, and WRITE A REVIEW after your first run),
+the speaker mutes everything. After your first finished run a pause button appears in the run (or
+press Esc / P).
 
 The route changes scenery every 300 to 450 m (morning city, busy street, construction zone, rainy
 street, night neon, dream route) and difficulty comes in waves with a short recovery, where a cafe
@@ -124,10 +126,10 @@ src/
                       TypeScript without Phaser and has unit tests.
   audio/              Web Audio synth: sound effects and the music loop
   online/             Top scorer board (Firestore REST client and request helpers) and the
-                      visit log sender and its shared cleaning rules
+                      visit log sender and its shared cleaning rules, review request helpers
   i18n.ts             Text that follows the device language (Indonesian or English)
   ui/                 Buttons, HUD, coffee meter, combo badge, floating feedback, coaching,
-                      name dialog
+                      name dialog, review dialog
   utils/              Pure helpers (seeded random, colors)
 ```
 
