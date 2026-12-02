@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { onRequestPost } from '../../functions/api/visit';
 import schema from '../../schema.sql?raw';
 import { DEVICE_ID, cleanVisit, deviceVisit, placeFrom, randomDeviceId, type DeviceEnv } from '../online/visitRecord';
+import { ITCH_HOST, ITCH_PAGE, LIVE_VISIT_URL, onItch, visitVersion } from '../online/itch';
 import { SaveData, type KeyValueStore } from './saveData';
 
 function memoryStore(): KeyValueStore {
@@ -212,5 +213,22 @@ describe('POST /api/visit', () => {
   it('answers 500 when the database fails', async () => {
     const { DB } = fakeDb(true);
     expect((await onRequestPost({ request: post(JSON.stringify(visit)), env: { DB } })).status).toBe(500);
+  });
+});
+
+describe('itch.io', () => {
+  it('marks visits from the itch.io build and sends them to the live site', () => {
+    expect(onItch(ITCH_HOST)).toBe(true);
+    expect(onItch('dont-spill-the-coffee.pages.dev')).toBe(false);
+    expect(onItch('localhost')).toBe(false);
+    expect(visitVersion('1.4.0', ITCH_HOST)).toBe('1.4.0 itch');
+    expect(visitVersion('1.4.0', 'dont-spill-the-coffee.pages.dev')).toBe('1.4.0');
+    expect(LIVE_VISIT_URL).toBe('https://dont-spill-the-coffee.pages.dev/api/visit');
+    expect(ITCH_PAGE).toBe('https://fikarsuwardi.itch.io/dont-spill-the-coffee');
+  });
+
+  it('the server keeps the marked version', async () => {
+    const visit = deviceVisit(ANDROID, { ...WHO, version: visitVersion('1.4.0', ITCH_HOST) }, null);
+    expect(cleanVisit(JSON.parse(JSON.stringify(visit)))?.version).toBe('1.4.0 itch');
   });
 });

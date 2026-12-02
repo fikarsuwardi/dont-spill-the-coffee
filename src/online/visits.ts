@@ -1,6 +1,7 @@
 import { version } from '../../package.json';
 import { DEBUG, ONLINE } from '../config';
 import { save } from '../systems/saveData';
+import { LIVE_VISIT_URL, onItch, visitVersion } from './itch';
 import { deviceVisit, type DeviceHints } from './visitRecord';
 
 interface UserAgentData {
@@ -36,11 +37,19 @@ export function logVisit(): void {
     try {
       const hints = await clientHints();
       const env = { navigator, screen, window, timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone };
-      const who = { device: save.deviceId, uid: save.auth?.uid ?? null, name: save.name, version };
+      const host = location.hostname;
+      const who = { device: save.deviceId, uid: save.auth?.uid ?? null, name: save.name, version: visitVersion(version, host) };
+      const body = JSON.stringify(deviceVisit(env, who, hints));
+      if (onItch(host)) {
+        // itch.io runs the game on its own host: send to the live site as a simple cross-origin
+        // request (text, nothing read back, so no CORS is needed).
+        await fetch(LIVE_VISIT_URL, { method: 'POST', mode: 'no-cors', headers: { 'Content-Type': 'text/plain' }, body, keepalive: true });
+        return;
+      }
       await fetch('/api/visit', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(deviceVisit(env, who, hints)),
+        body,
         keepalive: true,
       });
     } catch {

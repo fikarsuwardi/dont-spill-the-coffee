@@ -33,6 +33,12 @@
 - Visit and device log (owner request 2026-11-26): one same-origin `POST /api/visit` per page load
   into Cloudflare D1, free plan only. Never store IP addresses and never ask for GPS. If the log
   starts recording something new, update the notice text (`dataNotice` in `src/i18n.ts`).
+- itch.io (owner request 2026-12-02): the same build is also published at
+  https://fikarsuwardi.itch.io/dont-spill-the-coffee, where itch runs it in an iframe on
+  `html-classic.itch.zone` (`src/online/itch.ts`). There the visit goes to the live
+  `/api/visit` as a simple no-cors text POST with the version marked " itch", and the share link
+  is the itch page. Reviews from itch are accepted by laporan-game. Update the itch upload (zip of
+  `dist/`, without `_headers`) after each release.
 - Player reviews (owner request 2026-12-02): Settings has WRITE A REVIEW (EDIT REVIEW once sent)
   after the first run (`save.playedOnce`), nowhere else: no pop-ups, nothing on Game Over. It
   posts to the owner's private report `https://laporan-game.pages.dev/api/review` (its own project

@@ -1,10 +1,12 @@
 import { LINKS } from '../config';
+import { ITCH_PAGE, onItch } from '../online/itch';
 import type { RunResult } from './run';
 
-/** The public game link: the configured one, or this page without query or hash. */
+/** The public game link: the configured one, the itch.io page when played there, or this page. */
 export function gameUrl(): string {
   if (LINKS.game) return LINKS.game;
   if (typeof window === 'undefined') return '';
+  if (onItch(window.location.hostname)) return ITCH_PAGE;
   return `${window.location.origin}${window.location.pathname}`;
 }
 
