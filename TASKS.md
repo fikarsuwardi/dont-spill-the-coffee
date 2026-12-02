@@ -187,7 +187,9 @@ above CLOSE, one POST to `/api/visit` per load, a device id is kept, no new cons
   failure keeps the text, thank-you after sending, Settings stays open underneath
 - [x] Taps on the dialog never reach the Settings buttons under it (Phaser also listens on the
   window; the dialog stops mouse and touch events)
-- [ ] Deploy (ask the owner) and one live test review
+- [x] Deployed (owner request covers it) and checked live on 2026-12-02 at 1280 x 800 and 375 x 812:
+  the review reached the report, the button then said EDIT REVIEW, sound settings unchanged, no
+  popup opened, offline kept the text, a run still plays. Test rows deleted afterwards
 
 Verified: typecheck, 115 unit tests, production build; in a browser (desktop and 375 x 812,
 English and Indonesian) against a local copy of the report server: sent, edited, offline, no new
