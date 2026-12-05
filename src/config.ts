@@ -234,7 +234,7 @@ export const FULL_CUP_FRACTION = 0.9;
  */
 export const LINKS = {
   game: '',
-  support: 'https://ko-fi.com/freebenchtools',
+  support: 'https://ko-fi.com/freebenchtools/tip/',
   trakteer: 'https://trakteer.id/fikarsuwardi/tip',
 } as const;
 

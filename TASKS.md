@@ -164,7 +164,7 @@ explanation, Game Over rank, score to beat and door tip. Test entries were delet
   landed in D1 with city, region, country and provider filled by Cloudflare, bad JSON is refused
   (400), a GET on `/api/visit` only shows the game page; the test row was deleted
 - [x] 1.2.1 (owner request 2026-11-26): SUPPORT THE DEVELOPER in Settings opens
-  https://ko-fi.com/freebenchtools (Settings only, not on Game Over). Checked in the browser:
+  https://ko-fi.com/freebenchtools/tip/ (Settings only, not on Game Over). Checked in the browser:
   the button sits under the data notice with room above CLOSE, a tap opens the Ko-fi page in a
   new tab, Game Over still shows only SHARE and TOP 10.
 - [x] 1.2.2 (owner request 2026-11-30): Settings shows SUPPORT THE DEVELOPER with two buttons,
@@ -207,6 +207,11 @@ console errors, a run still plays.
 - [x] Home: under the tagline on tall screens, under the credits link on wide ones; checked in a
   browser at 375 x 812 (English) and 1280 x 720 (Indonesian) with a stored 400, no console errors.
   Hidden below 100 players (the live game has 10 on 2026-12-02)
+
+## 1.4.1: Ko-fi tip page (requested 2026-12-05)
+
+- [x] KO-FI in Settings opens https://ko-fi.com/freebenchtools/tip/ (the tip form directly)
+  instead of the full Ko-fi page
 
 ## Backlog (after 1.0)
 
