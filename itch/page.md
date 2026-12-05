@@ -4,6 +4,7 @@ Page: https://fikarsuwardi.itch.io/dont-spill-the-coffee (owner request 2026-12-
 2026-12-02. Edit at https://itch.io/game/edit/5502106 (account fikarsuwardi).
 Upload: zip of `dist/` without `_headers`, kind HTML, "This file will be played in the browser".
 Embed: 450 x 800, mobile friendly (portrait), fullscreen button. Pricing: No payments.
+Installed: 1.4.1 (commit ed34da7, Ko-fi opens the tip form), replaced 2026-12-05.
 Images in this folder: `cover.jpg` (1260 x 1000, itch asks 630 x 500 or the same ratio) and
 `screenshot-1.jpg` to `screenshot-5.jpg`, taken headless from a local build with online requests
 blocked.
