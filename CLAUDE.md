@@ -98,7 +98,7 @@ and the game must be opened in a browser and checked (no console errors, flows w
   real art later by keeping the same texture keys.
 - Pure logic (input stack, random, scoring, physics) lives in plain TypeScript without Phaser
   imports so it can be unit tested.
-- Obstacle spawning must be distance-based, never time-based (daily challenge determinism).
+- Obstacle spawning must be distance-based, never time-based (a seed always gives the same route).
 - Obstacles: data and hit zones in `src/systems/obstacleCatalog.ts`, route planning in
   `ObstaclePlanner.ts`, contacts in `contacts.ts`. Phaser visuals in `src/objects/obstacles/`.
   Rules and Milo motion depend only on `rel` (Milo distance minus obstacle start, meters);
@@ -110,9 +110,12 @@ and the game must be opened in a browser and checked (no console errors, flows w
   through the real game (idle, novice with 0.25 s reaction, tapper, perfect bot; see GAME_DESIGN
   section 5). Targets: idle is clearly worse than playing, a novice lasts 30 to 90 s, and a correct
   press must never fail (rules that need a press check the press, not the angle).
-- Save data: `src/systems/saveData.ts` (`dstc:` keys, every access in try/catch). Daily seed and
-  local date in `daily.ts`. Waves in `waves.ts`, environments in `environments.ts`; both are pure
-  data used by the planner, so the daily route stays deterministic.
+- Save data: `src/systems/saveData.ts` (`dstc:` keys, every access in try/catch). Local date and
+  the Game Over board choice in `today.ts`. Waves in `waves.ts`, environments in `environments.ts`;
+  both are pure data used by the planner, so a route stays deterministic.
+- Daily Challenge removed in 1.5.0 (owner decision 2026-12-07): the TODAY tab of the top scorers
+  holds the best normal runs of the local day (`save.todayBest`, Firestore `daily/{date}/scores`,
+  same rules). Do not bring the mode back unless the owner asks.
 - Links (game URL, support) and credits live in `config.ts`. Support is the owner's Ko-fi page
   (https://ko-fi.com/freebenchtools/tip/, shared with their Bench Tools) and Trakteer page
   (https://trakteer.id/fikarsuwardi/tip, since 1.2.2), two buttons in Settings only.

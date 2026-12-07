@@ -11,9 +11,8 @@ export function gameUrl(): string {
 }
 
 /** The share line (GAME_DESIGN section 14). */
-export function shareText(result: Pick<RunResult, 'distance' | 'mode' | 'date'>, url = gameUrl()): string {
-  const lead = result.mode === 'daily' ? `Daily Challenge ${result.date}: ` : '';
-  return `${lead}I delivered ${result.distance} m without spilling my coffee. Can you beat me?${url ? ` ${url}` : ''}`;
+export function shareText(result: Pick<RunResult, 'distance'>, url = gameUrl()): string {
+  return `I delivered ${result.distance} m without spilling my coffee. Can you beat me?${url ? ` ${url}` : ''}`;
 }
 
 export type ShareOutcome = 'shared' | 'copied' | 'cancelled' | 'failed';

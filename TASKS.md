@@ -85,7 +85,7 @@ needs a listen on real speakers and a phone.
 
 - [x] Local best score (LocalStorage, safe when storage is blocked) and "You were X m from your best"
 - [x] Wave difficulty: easy, moderate, recovery, hard; quick pairs; gaps shrink per cycle
-- [x] Daily challenge (local-date seed, separate best, Home badge, DAILY tag, dated share line)
+- [x] Daily challenge (local-date seed, separate best, Home badge, DAILY tag, dated share line) (removed in 1.5.0)
 - [x] Coffee refill drip (cafe awning, catch it level), only in Recovery waves
 - [x] 100 m flags with confetti, and NEW BEST! with 0.8 s slow motion (once per run)
 - [x] Environment progression (6 environments: sky, tint, lighting, road, weather, decor, music, obstacle focus)
@@ -219,6 +219,29 @@ console errors, a run still plays.
   people, 900+ times" ("Dimainkan 500+ orang, 900+ kali"), from `main` in the same report
   address, kept in `dstc:plays` and never lowered. Each number shows only from 100. Unit tests
   for every mix of the two numbers in both languages and for the stored number
+
+## 1.5.0: TODAY from normal runs, Daily Challenge removed (owner decision 2026-12-07)
+
+The TODAY tab was always empty: it only held Daily Challenge scores, and from 25 Nov to 7 Dec
+2026 there was one (Player99, 775 m on 2 Dec). The owner chose "TODAY dari main biasa" and
+"hapus aja daily challenge".
+
+- [x] Every normal run counts for TODAY: the day's best (`save.todayBest`, kept under the old
+  `dstc:daily` key) is posted to `daily/{local date}/scores` when it beats what was posted that
+  day, next to the all-time best. Same Firestore path and rules, so no rules deploy
+- [x] Daily Challenge removed: Home button and NEW ROUTE TODAY badge, D key, daily route seed
+  (`dailySeed`, `hashString`), DAILY tag in the run, the date line on Game Over, the share line
+  and the share card. No Daily Challenge text left in either language
+- [x] Home: PLAY, then best and the credits link (one row under PLAY on wide, short screens, with
+  the player count centered below)
+- [x] Game Over ranks a new best on ALL TIME and any other run on TODAY ("YOU ARE #1 TODAY!" /
+  "KAMU #1 HARI INI!" is new), and TOP 10 opens that tab
+- [x] Old saves load: best, name, anonymous sign-in and posted scores are kept (unit test with a
+  1.4 save)
+- [x] Checked in a browser (localStorage never edited by hand, no name sent, so nothing was
+  written to the live board): desktop 1024 x 768 English, 375 x 812 and 844 x 390 Indonesian.
+  The TODAY tab reads the live board (2 Dec shows Player99 775 m, 7 Dec is still empty), a new
+  best shows the ALL TIME rank, a shorter run the TODAY rank, no console errors from the game
 
 ## Backlog (after 1.0)
 

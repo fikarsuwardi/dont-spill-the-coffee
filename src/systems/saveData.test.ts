@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dailySeed, localDateKey } from './daily';
+import { localDateKey, resultBoard } from './today';
 import { SaveData, type KeyValueStore } from './saveData';
 
 function memoryStore(): KeyValueStore & { data: Map<string, string> } {
@@ -29,13 +29,31 @@ describe('SaveData', () => {
     expect(s.best).toBe(130);
   });
 
-  it('keeps the daily best per date', () => {
+  it('keeps today\'s best of normal runs per date', () => {
     const s = new SaveData(memoryStore());
-    expect(s.submitDaily('2026-11-19', 300)).toBe(true);
-    expect(s.dailyBest('2026-11-19')).toBe(300);
-    expect(s.dailyBest('2026-11-20')).toBe(0);
-    expect(s.submitDaily('2026-11-20', 10)).toBe(true);
-    expect(s.dailyBest('2026-11-19')).toBe(0);
+    expect(s.submitToday('2026-11-19', 300)).toBe(true);
+    expect(s.submitToday('2026-11-19', 200)).toBe(false);
+    expect(s.todayBest('2026-11-19')).toBe(300);
+    expect(s.todayBest('2026-11-20')).toBe(0);
+    expect(s.submitToday('2026-11-20', 10)).toBe(true);
+    expect(s.todayBest('2026-11-19')).toBe(0);
+  });
+
+  it('loads a save from the old daily challenge without trouble', () => {
+    const store = memoryStore();
+    store.data.set('dstc:best', '640');
+    store.data.set('dstc:daily', '{"date":"2026-12-02","best":775}');
+    store.data.set('dstc:name', '"Player99"');
+    store.data.set('dstc:synced', '{"best":640,"daily":{"date":"2026-12-02","best":775}}');
+    store.data.set('dstc:auth', '{"uid":"u1","refreshToken":"r","idToken":"i","expiresAt":1}');
+    const s = new SaveData(store);
+    expect(s.best).toBe(640);
+    expect(s.name).toBe('Player99');
+    expect(s.auth?.uid).toBe('u1');
+    expect(s.todayBest('2026-12-02')).toBe(775);
+    expect(s.todayBest('2026-12-07')).toBe(0);
+    expect(s.submitToday('2026-12-07', 120)).toBe(true);
+    expect(s.synced).toEqual({ best: 640, daily: { date: '2026-12-02', best: 775 } });
   });
 
   it('persists settings and the played flag', () => {
@@ -51,11 +69,11 @@ describe('SaveData', () => {
   it('resets bests but keeps settings', () => {
     const s = new SaveData(memoryStore());
     s.submitBest(500);
-    s.submitDaily('2026-11-19', 200);
+    s.submitToday('2026-11-19', 200);
     s.settings = { sound: false, music: false };
     s.resetBests();
     expect(s.best).toBe(0);
-    expect(s.dailyBest('2026-11-19')).toBe(0);
+    expect(s.todayBest('2026-11-19')).toBe(0);
     expect(s.settings.sound).toBe(false);
   });
 
@@ -93,28 +111,24 @@ describe('SaveData', () => {
   });
 });
 
-describe('daily', () => {
+describe('today', () => {
   it('formats the local date', () => {
     expect(localDateKey(new Date(2026, 0, 5))).toBe('2026-01-05');
     expect(localDateKey(new Date(2026, 10, 19, 23, 59))).toBe('2026-11-19');
   });
 
-  it('gives one stable seed per day', () => {
-    expect(dailySeed('2026-11-19')).toBe(dailySeed('2026-11-19'));
-    expect(dailySeed('2026-11-19')).not.toBe(dailySeed('2026-11-20'));
+  it('ranks a new best on ALL TIME and any other run on TODAY', () => {
+    expect(resultBoard(true)).toBe('all');
+    expect(resultBoard(false)).toBe('today');
   });
 });
 
 describe('share text', async () => {
   const { shareText } = await import('./share');
   it('uses the approved line and the link', () => {
-    expect(shareText({ distance: 412, mode: 'normal', date: '2026-11-19' }, 'https://example.pages.dev/')).toBe(
+    expect(shareText({ distance: 412 }, 'https://example.pages.dev/')).toBe(
       'I delivered 412 m without spilling my coffee. Can you beat me? https://example.pages.dev/',
     );
-  });
-  it('names the daily challenge', () => {
-    expect(shareText({ distance: 88, mode: 'daily', date: '2026-11-19' }, '')).toBe(
-      'Daily Challenge 2026-11-19: I delivered 88 m without spilling my coffee. Can you beat me?',
-    );
+    expect(shareText({ distance: 88 }, '')).toBe('I delivered 88 m without spilling my coffee. Can you beat me?');
   });
 });

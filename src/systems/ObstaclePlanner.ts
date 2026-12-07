@@ -30,7 +30,7 @@ const DEFAULTS: PlannerOptions = {
 
 /**
  * Plans the obstacle route ahead of Milo, purely from distance and a seeded random source, so the
- * same seed always gives the same route (the daily challenge relies on this).
+ * same seed always gives the same route (the tests and balance simulations rely on this).
  *
  * Rules: each type is introduced once as soon as it unlocks; afterwards types are picked by
  * weight times the current environment's focus, never three times in a row. Gaps follow the

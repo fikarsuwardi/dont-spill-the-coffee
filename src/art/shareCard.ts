@@ -98,7 +98,6 @@ export function drawShareCard(scene: Phaser.Scene, result: RunResult, url: strin
   };
   label('DON’T SPILL', SIZE / 2, 110, 104, '#ffffff');
   label('THE COFFEE', SIZE / 2, 220, 104, hex(PALETTE.cta));
-  if (result.mode === 'daily') label(`DAILY ${result.date}`, SIZE / 2, 310, 44, hex(PALETTE.courier));
   label('I delivered', 820, 430, 50, '#ffffff');
   label(`${result.distance} m`, 820, 540, 150, hex(PALETTE.courier));
   label('Can you beat me?', 820, 650, 50, '#ffffff');

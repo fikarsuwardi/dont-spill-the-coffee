@@ -1,5 +1,5 @@
 import { ONLINE } from '../config';
-import { localDateKey } from '../systems/daily';
+import { localDateKey } from '../systems/today';
 import { save, type AuthSession } from '../systems/saveData';
 import {
   aboveQuery,
@@ -61,7 +61,7 @@ interface CachedBoard {
 }
 
 /**
- * The online top scorer board: an all-time board and one board per daily challenge date. Reads
+ * The online top scorer board: an all-time board and a TODAY board per local date. Reads
  * are public; writes need an anonymous Firebase sign-in, created the first time this player has
  * a score to post. Everything fails soft: offline or blocked, the game just shows its local best.
  */
@@ -105,7 +105,7 @@ class Leaderboard {
   }
 
   /**
-   * Posts the local best and today's daily best when they beat what the board already has.
+   * Posts the local best and today's best run when they beat what the board already has.
    * Safe to call often: it does nothing without a name or a better score. Calls share one run.
    */
   sync(): Promise<void> {
@@ -126,8 +126,8 @@ class Leaderboard {
     const today = localDateKey();
     const best = Math.max(save.best, synced.best);
     if (best > 0) await this.post('all', today, best);
-    const daily = Math.max(save.dailyBest(today), synced.daily.date === today ? synced.daily.best : 0);
-    if (daily > 0) await this.post('daily', today, daily);
+    const todayBest = Math.max(save.todayBest(today), synced.daily.date === today ? synced.daily.best : 0);
+    if (todayBest > 0) await this.post('today', today, todayBest);
   }
 
   private async runSync(): Promise<void> {
@@ -135,9 +135,9 @@ class Leaderboard {
     const synced = save.synced;
     const today = localDateKey();
     if (save.best > synced.best) await this.post('all', today, save.best);
-    const daily = save.dailyBest(today);
+    const todayBest = save.todayBest(today);
     const postedToday = synced.daily.date === today ? synced.daily.best : 0;
-    if (daily > postedToday) await this.post('daily', today, daily);
+    if (todayBest > postedToday) await this.post('today', today, todayBest);
   }
 
   /** Writes one entry; on success remembers it as posted and drops that board's cache. */

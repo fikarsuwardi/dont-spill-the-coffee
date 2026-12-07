@@ -31,6 +31,7 @@ export interface AuthSession {
 /** What the online board already has from this player (so only better scores are sent). */
 export interface SyncedScores {
   best: number;
+  /** The TODAY board (named `daily` since the daily challenge, so older saves keep working). */
   daily: { date: string; best: number };
 }
 
@@ -67,15 +68,19 @@ export class SaveData {
     return true;
   }
 
-  /** Best score of today's daily challenge (0 if not played today). */
-  dailyBest(date: string): number {
-    const daily = this.read<{ date?: unknown; best?: unknown }>('daily', {});
-    return daily.date === date ? cleanScore(daily.best) : 0;
+  /**
+   * Best normal run of this local day, for the TODAY board (0 if not played that day). Kept under
+   * `daily` (only the last day), the key of the daily challenge removed in 1.5.0, so a best from
+   * that mode on the same day still counts: it is already on the same board.
+   */
+  todayBest(date: string): number {
+    const today = this.read<{ date?: unknown; best?: unknown }>('daily', {});
+    return today.date === date ? cleanScore(today.best) : 0;
   }
 
-  /** Records a finished daily run. Returns true if it beats today's daily best. */
-  submitDaily(date: string, score: number): boolean {
-    if (score <= this.dailyBest(date)) return false;
+  /** Records a finished run for that day. Returns true if it beats the day's best. */
+  submitToday(date: string, score: number): boolean {
+    if (score <= this.todayBest(date)) return false;
     this.write('daily', { date, best: Math.floor(score) });
     return true;
   }

@@ -205,8 +205,8 @@ and `src/ui/Coach.ts` shows it:
   0.6 s after it) only shows until the player handled that obstacle right `COACH.learnCount` (2)
   times (dog dodged, door passed, bird left with under 8% lost). Stored in save data. After that
   only the small pad ring pulses, as in 1.0 (changed 2026-11-25: the owner found the permanent
-  "HOLD LEFT!" annoying). Slow motion changes only time, never distances, so the daily route stays
-  the same.
+  "HOLD LEFT!" annoying). Slow motion changes only time, never distances, so a seed always gives
+  the same route.
 - **Mistakes**: while learning, a dog hit or spilling toward the bird shows a one-line explanation
   in the bubble. The Game Over card always shows a tip for the cause (van door, manhole landing,
   dog, bird, or plain spilling).
@@ -228,13 +228,13 @@ quick pair (the second obstacle 1.3 to 1.8 s after the first, never right after 
 chance is 25% in moderate and 40% in hard. The base speed keeps rising through the distance curve
 below (about +1 m/s per cycle early on, flattening later), which replaces the fixed +0.6 m/s step.
 Phases are laid out on the distance axis (each lasts its seconds at the speed of that stretch), so
-the daily route stays identical on every device. Speed changes blend over 15 m.
+a route stays identical on every device. Speed changes blend over 15 m.
 
 Speed *(tune)*: start 5.5 m/s, cap 13 m/s. 1 m = 60 world px. The base curve is distance-based:
 `speed = 5.5 + 7.5 * (1 - exp(-distance / 1400))`, which gives about 6.0 m/s at 100 m, 6.9 at 300 m,
 8.0 at 600 m and 9.6 at 1000 m. Waves (Milestone 5) modulate on top of it.
 
-**Obstacle spawning is distance-based, not time-based**, so the daily route is identical on every
+**Obstacle spawning is distance-based, not time-based**, so a seed gives the same route on every
 device and frame rate.
 
 New personal best: 0.8 s of 0.6x slow motion with a **NEW BEST!** burst (once per run).
@@ -324,23 +324,23 @@ hiss, the dream route adds floating pastel cups. The music switches to the envir
 (tempo, key, major or minor feel, lead sound, hats) at the next bar. Obstacle focus multiplies the
 pick weights (for example cones x3 in the construction zone, puddles x3 in the rain).
 
-## 13. Daily challenge
+## 13. Daily challenge (removed in 1.5.0)
 
-- One special route per day, same mechanics, different obstacle sequence.
-- Seed = hash of `"dstc-daily-" + YYYY-MM-DD` using the **device local date**, fed into a
-  `mulberry32` PRNG. Normal runs use a random seed.
-- Separate daily best, stored per date (only today's is kept).
-- Home has a DAILY CHALLENGE button with a badge: "NEW ROUTE TODAY" or "TODAY 412 m". The run shows
-  a DAILY tag, and Game Over and the share line name the date.
+From 1.0 to 1.4 Home had a DAILY CHALLENGE button: one fixed route per local date with its own
+best and the TODAY board. Hardly anyone played it (one score from 25 Nov to 7 Dec 2026), so the
+TODAY board stayed empty. The owner decided on 2026-12-07 to remove the mode (button, badge, D
+key, daily route and its text) and fill TODAY with normal runs instead (section 14b). Every run
+uses a random seed.
 
 ## 14. Screens
 
-1. **Home**: logo, Milo holding coffee, large PLAY, best distance, Daily Challenge button, sound
+1. **Home**: logo, Milo holding coffee, large PLAY, best distance, sound
    toggle, support / credits link, and from 100 players a rounded player count (section 14e).
 2. **Gameplay**: distance at top center, coffee meter at top, combo when active. Pause button only
    after the player has finished at least one run.
-3. **Game Over**: SPILLED! or CUP DROPPED!, distance, best, "You were X m from your best.", big PLAY
-   AGAIN, Share, TOP 10. (Support is in Settings only, owner decision 2026-11-26.)
+3. **Game Over**: SPILLED! or CUP DROPPED!, distance, best, "You were X m from your best.", the
+   player's rank (ALL TIME after a new best, TODAY otherwise, since 1.5.0), big PLAY AGAIN, Share,
+   TOP 10 (opens that board). (Support is in Settings only, owner decision 2026-11-26.)
 4. **Share result**: text plus a generated image card. Web Share API when available, otherwise copy
    to clipboard. Includes the game link.
 5. **Settings**: name, sound, music, reset best, WRITE A REVIEW (after the first run, section
@@ -348,20 +348,23 @@ pick weights (for example cones x3 in the construction zone, puddles x3 in the r
 6. **Name** (added 2026-11-24): an HTML dialog on the first open ("WHAT'S YOUR NAME?"). The player
    types their own name (the RANDOM button was removed in 1.1.2 at the owner's request). 2 to 12 characters (letters, digits, space, `.`, `_`, `-`), rude
    words in English and Indonesian are refused. Change it later in Settings.
-7. **Top scorers** (added 2026-11-24): ALL TIME and TODAY (daily challenge) tabs with the 10 best
+7. **Top scorers** (added 2026-11-24): ALL TIME and TODAY (best normal runs of the local day) tabs with the 10 best
    names; the player's row is highlighted, or their rank shows below when they are not in the top
    10. Opened from the trophy on Home, the top scorer pill on Home, T, or TOP 10 on Game Over.
 
 ## 14b. Online top scorer board (added 2026-11-24)
 
 Requested by the owner to make the game more competitive. Decisions: an all-time board plus one
-board per daily challenge date, names visible to everyone, Firebase Firestore on the free Spark
+TODAY board per local date (the daily challenge's until 1.4, normal runs since 1.5.0), names visible to everyone, Firebase Firestore on the free Spark
 plan, text follows the device language (Indonesian on Indonesian devices, English otherwise; the
 1.0 text stays English).
 
 - Firebase project `dont-spill-the-coffee` (personal account), Firestore in `asia-southeast2`,
   anonymous sign-in. The client talks to the REST APIs directly (no Firebase SDK, about 6 KB).
 - Data: `scores/{uid}` and `daily/{YYYY-MM-DD}/scores/{uid}`, each `{ name, score, updatedAt }`.
+  Since 1.5.0 every normal run counts for both: the all-time best goes to `scores`, the day's best
+  (`dstc:daily`, kept from the daily challenge so old saves load) to `daily/{date}`. The path and
+  the rules stayed the same, so no rules deploy was needed.
 - `firestore.rules`: anyone can read; a player can only write their own entry, only with exactly
   those fields, a valid name, a whole score from 1 to 100000 and the server time, and a score can
   only go up. Nothing can be deleted from the client.
@@ -495,7 +498,7 @@ in `src/config.ts`.
 2. **Orientation**: portrait-first side view. Landscape works too: the view simply gets wider
    (more look-ahead), obstacle timing stays distance-based.
 3. **Score**: one number in meters (distance plus bonus meters), as in section 8.
-4. **Daily seed date**: device local date.
+4. **TODAY board date**: device local date (was the daily seed date until 1.4).
 5. **Links for Milestone 5**: the public game URL (for example a Cloudflare Pages
    `*.pages.dev` address or a custom domain) and the "Support the developer" target.
 

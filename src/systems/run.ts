@@ -5,13 +5,6 @@ import type { TaughtKind } from './saveData';
 
 export type EndReason = 'spilled' | 'dropped';
 
-/** A normal run, or today's daily challenge (fixed route). */
-export type RunMode = 'normal' | 'daily';
-
-export interface RunConfig {
-  mode: RunMode;
-}
-
 export interface RunResult {
   /** The score: meters run plus bonus meters. */
   distance: number;
@@ -22,10 +15,9 @@ export interface RunResult {
   steadies: number;
   closes: number;
   bestCombo: number;
-  mode: RunMode;
-  /** Local date of the daily route (YYYY-MM-DD). */
+  /** Local date of the run (YYYY-MM-DD), for the TODAY board. */
   date: string;
-  /** Best before this run (normal best, or today's daily best). */
+  /** All-time best before this run. */
   previousBest: number;
   isNewBest: boolean;
   /** What most likely ended the run, for the Game Over tip. */

@@ -34,7 +34,8 @@ service cloud.firestore {
         && request.resource.data.score >= resource.data.score;
     }
 
-    // Daily challenge board, one per local date (YYYY-MM-DD).
+    // TODAY board, one per local date (YYYY-MM-DD): best normal run of that day (since 1.5.0;
+    // until 1.4 it held the daily challenge). Only this comment changed, no deploy needed.
     match /daily/{day}/scores/{playerId} {
       allow read: if true;
       allow create: if isOwner(playerId) && validEntry()

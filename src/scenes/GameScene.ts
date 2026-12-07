@@ -14,14 +14,14 @@ import type { Obstacle, ObstacleCue, ObstacleHost } from '../objects/obstacles/O
 import { BalanceInput } from '../systems/BalanceInput';
 import { Combo } from '../systems/combo';
 import { MILO_ZONES } from '../systems/contacts';
-import { dailySeed, localDateKey } from '../systems/daily';
+import { localDateKey } from '../systems/today';
 import { ENVIRONMENTS, envAt, type EnvDef } from '../systems/environments';
 import { runWobble, spillRate, stepCup, type CupInfluence, type CupState } from '../systems/cupPhysics';
 import type { Direction, Side } from '../systems/DirectionStack';
 import { HAPTIC, haptic } from '../systems/haptics';
 import { isObstacleType, type ObstacleType } from '../systems/obstacleCatalog';
 import { ObstaclePlanner } from '../systems/ObstaclePlanner';
-import type { AwardKind, CoachRequest, EndReason, MistakeKind, RunConfig, RunMode, RunResult, TipCause } from '../systems/run';
+import type { AwardKind, CoachRequest, EndReason, MistakeKind, RunResult, TipCause } from '../systems/run';
 import { save, type TaughtKind } from '../systems/saveData';
 import { runSpeedAt } from '../systems/waves';
 import { Button } from '../ui/Button';
@@ -72,7 +72,6 @@ export class GameScene extends Phaser.Scene {
   private badge!: ComboBadge;
   private combo = new Combo();
   private bestText!: Phaser.GameObjects.Text;
-  private modeTag?: Phaser.GameObjects.Text;
   private pauseButton?: Button;
   private confetti!: Phaser.GameObjects.Particles.ParticleEmitter;
   private flags: MilestoneFlag[] = [];
@@ -85,14 +84,13 @@ export class GameScene extends Phaser.Scene {
   private timeScaleNow = 1;
   private taught: Record<TaughtKind, number> = { dog: 0, bird: 0, carDoor: 0 };
   private lastMistake: { kind: MistakeKind; at: number } | null = null;
-  /** #1 on the online board for this mode when the run started (null: unknown or empty). */
+  /** #1 on the ALL TIME board when the run started (null: unknown or empty). */
   private leader: Entry | null = null;
   private topText!: Phaser.GameObjects.Text;
   private passedLeader = false;
   /** Changes every run, so a late answer from the board never lands in a newer run. */
   private runToken = 0;
 
-  private mode: RunMode = 'normal';
   private date = '';
   private previousBest = 0;
   private newBestShown = false;
@@ -158,13 +156,9 @@ export class GameScene extends Phaser.Scene {
     super(SCENES.game);
   }
 
-  init(data: Partial<RunConfig>): void {
-    this.mode = data.mode ?? 'normal';
-  }
-
   create(): void {
     this.date = localDateKey();
-    this.previousBest = this.mode === 'daily' ? save.dailyBest(this.date) : save.best;
+    this.previousBest = save.best;
     this.newBestShown = false;
     this.slowMo = 0;
     this.flags = [];
@@ -201,8 +195,7 @@ export class GameScene extends Phaser.Scene {
     this.runToken++;
 
     const only = isObstacleType(DEBUG_ONLY_OBSTACLE) ? DEBUG_ONLY_OBSTACLE : null;
-    // The daily route is the same for everyone today; normal runs are random.
-    const seed = this.mode === 'daily' ? dailySeed(this.date) : (Math.random() * 2 ** 32) >>> 0;
+    const seed = (Math.random() * 2 ** 32) >>> 0;
     this.planner = new ObstaclePlanner(mulberry32(seed), {
       onlyType: only,
       firstAtM: only ? 20 : TUNING.firstObstacleM,
@@ -237,12 +230,6 @@ export class GameScene extends Phaser.Scene {
       .setOrigin(0.5, 0)
       .setDepth(DEPTH.hud);
     this.loadLeader();
-    if (this.mode === 'daily') {
-      this.modeTag = this.add
-        .text(0, 0, 'DAILY', { ...displayText(28, PALETTE.courier) })
-        .setOrigin(1, 0)
-        .setDepth(DEPTH.hud);
-    }
     if (save.playedOnce) {
       this.pauseButton = new Button(
         this,
@@ -520,9 +507,9 @@ export class GameScene extends Phaser.Scene {
     return 'spill';
   }
 
-  /** #1 of the board for this mode, from the cache (Home fetched it) or fetched now. */
+  /** #1 of the ALL TIME board, from the cache (Home fetched it) or fetched now. */
   private loadLeader(): void {
-    const board = this.mode === 'daily' ? 'daily' : 'all';
+    const board = 'all';
     const show = (leader: Entry | null): void => {
       this.leader = leader;
       this.refreshTopText(this.score());
@@ -679,7 +666,9 @@ export class GameScene extends Phaser.Scene {
     audio.duckMusic(true);
     haptic(HAPTIC.gameOver);
     const score = this.score();
-    const isNewBest = this.mode === 'daily' ? save.submitDaily(this.date, score) : save.submitBest(score);
+    const isNewBest = save.submitBest(score);
+    // Every run also counts for the TODAY board (its best of the day is posted there).
+    save.submitToday(this.date, score);
     save.markPlayed();
     const result: RunResult = {
       distance: score,
@@ -689,7 +678,6 @@ export class GameScene extends Phaser.Scene {
       steadies: this.steadies,
       closes: this.closes,
       bestCombo: this.combo.bestMultiplier,
-      mode: this.mode,
       date: this.date,
       previousBest: this.previousBest,
       isNewBest,
@@ -732,7 +720,6 @@ export class GameScene extends Phaser.Scene {
     this.meter.setPosition(w / 2 + 20, 124);
     this.bestText.setPosition(w / 2 + 20, 146);
     this.topText.setPosition(w / 2 + 20, 176);
-    this.modeTag?.setPosition(w - 24, 26);
     this.pauseButton?.setPosition(56, 58);
     this.placeBadge();
     this.pads.layout(w, this.world.pavingTop, this.world.pavingBottom);

@@ -10,7 +10,7 @@ import { applyView } from '../ui/view';
 
 export interface LeaderboardData {
   board: Board;
-  /** Local date of the daily board (YYYY-MM-DD). */
+  /** Local date of the TODAY board (YYYY-MM-DD). */
   date: string;
   /** Scene underneath, paused while this one is open. */
   from: string;
@@ -27,7 +27,7 @@ interface Row {
 }
 
 /**
- * Top scorer board: ALL TIME and TODAY (daily challenge) tabs with the 10 best names. The
+ * Top scorer board: ALL TIME and TODAY (best normal runs of this local day) tabs with the 10 best names. The
  * player's own row is highlighted; when they are not in the top 10, their rank shows below.
  */
 export class LeaderboardScene extends Phaser.Scene {
@@ -69,10 +69,10 @@ export class LeaderboardScene extends Phaser.Scene {
     const tab = { width: 262, height: 72, fontSize: 26 };
     this.tabs = {
       all: new Button(this, -138, PANEL.top + 160, t('tabAllTime'), tab, () => this.select('all')),
-      daily: new Button(this, 138, PANEL.top + 160, t('tabToday'), tab, () => this.select('daily')),
+      today: new Button(this, 138, PANEL.top + 160, t('tabToday'), tab, () => this.select('today')),
     };
 
-    const items: Phaser.GameObjects.GameObject[] = [card, title, this.tabs.all, this.tabs.daily];
+    const items: Phaser.GameObjects.GameObject[] = [card, title, this.tabs.all, this.tabs.today];
     for (let i = 0; i < ONLINE.boardSize; i++) {
       const row = this.makeRow(ROW.top + i * ROW.step);
       this.rows.push(row);
@@ -99,7 +99,7 @@ export class LeaderboardScene extends Phaser.Scene {
 
     this.input.keyboard?.on('keydown-ESC', this.close, this);
     this.input.keyboard?.on('keydown-LEFT', this.selectAll, this);
-    this.input.keyboard?.on('keydown-RIGHT', this.selectDaily, this);
+    this.input.keyboard?.on('keydown-RIGHT', this.selectToday, this);
     this.layout();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
     this.events.once(Phaser.Scenes.Events.SHUTDOWN, () => {
@@ -108,7 +108,7 @@ export class LeaderboardScene extends Phaser.Scene {
       this.scale.off(Phaser.Scale.Events.RESIZE, this.layout, this);
       this.input.keyboard?.off('keydown-ESC', this.close, this);
       this.input.keyboard?.off('keydown-LEFT', this.selectAll, this);
-      this.input.keyboard?.off('keydown-RIGHT', this.selectDaily, this);
+      this.input.keyboard?.off('keydown-RIGHT', this.selectToday, this);
     });
     this.select(this.board);
   }
@@ -125,13 +125,13 @@ export class LeaderboardScene extends Phaser.Scene {
     this.select('all');
   }
 
-  private selectDaily(): void {
-    this.select('daily');
+  private selectToday(): void {
+    this.select('today');
   }
 
   private select(board: Board): void {
     this.board = board;
-    for (const key of ['all', 'daily'] as const) {
+    for (const key of ['all', 'today'] as const) {
       if (key === board) this.tabs[key].setColors(PALETTE.cta, ART.ctaShade);
       else this.tabs[key].setColors(0xb7bcc6, 0x8f95a1);
     }
@@ -159,7 +159,7 @@ export class LeaderboardScene extends Phaser.Scene {
       const score =
         board === 'all'
           ? Math.max(save.best, synced.best)
-          : Math.max(save.dailyBest(date), synced.daily.date === date ? synced.daily.best : 0);
+          : Math.max(save.todayBest(date), synced.daily.date === date ? synced.daily.best : 0);
       const rank = score > 0 ? await leaderboard.rank(board, date, score) : null;
       if (id !== this.loadId) return;
       if (rank) you = { rank, entry: { uid, name: save.name ?? t('you'), score } };

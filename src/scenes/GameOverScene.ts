@@ -6,6 +6,7 @@ import { leaderboard } from '../online/leaderboard';
 import type { RunResult, TipCause } from '../systems/run';
 import { save } from '../systems/saveData';
 import { gameUrl, shareResult, shareText } from '../systems/share';
+import { resultBoard } from '../systems/today';
 import { Button } from '../ui/Button';
 import { bodyText, displayText } from '../ui/textStyles';
 import { applyView } from '../ui/view';
@@ -28,7 +29,7 @@ const CARD = { w: 580, top: -330, bottom: 420 } as const;
 
 /**
  * Overlay on top of the frozen Game scene: result, best, how close it was, PLAY AGAIN, SHARE,
- * SUPPORT and HOME. Tap anywhere else (or Space / Enter) to run again in the same mode.
+ * SUPPORT and HOME. Tap anywhere else (or Space / Enter) to run again.
  */
 export class GameOverScene extends Phaser.Scene {
   private result!: RunResult;
@@ -82,9 +83,6 @@ export class GameOverScene extends Phaser.Scene {
     title.setScale(titleFit);
 
     const items: Phaser.GameObjects.GameObject[] = [card, title];
-    if (r.mode === 'daily') {
-      items.push(this.add.text(0, CARD.top + 66, `DAILY CHALLENGE ${r.date}`, bodyText(24, PALETTE.cta)).setOrigin(0.5));
-    }
     items.push(this.add.text(0, -226, 'DELIVERED', bodyText(30)).setOrigin(0.5));
     items.push(this.add.text(0, -152, `${r.distance} m`, displayText(104, PALETTE.courier)).setOrigin(0.5));
 
@@ -175,19 +173,22 @@ export class GameOverScene extends Phaser.Scene {
     return this.add.text(0, -20, text, bodyText(30, ART.ctaShade)).setOrigin(0.5);
   }
 
-  /** Posts the best (if new), then shows this player's rank and the #1 of this board. */
+  /**
+   * Posts the bests (if new), then shows this player's rank and the #1 of the board that fits the
+   * run: ALL TIME after a new best, TODAY otherwise (`resultBoard`).
+   */
   private async showOnline(): Promise<void> {
     const r = this.result;
     const token = ++this.onlineToken;
     if (!leaderboard.enabled) return;
     this.rankText.setText(t('loading'));
     await leaderboard.sync();
-    const board = r.mode === 'daily' ? 'daily' : 'all';
+    const board = resultBoard(r.isNewBest);
     const synced = save.synced;
     const best =
       board === 'all'
         ? Math.max(save.best, synced.best)
-        : Math.max(save.dailyBest(r.date), synced.daily.date === r.date ? synced.daily.best : 0);
+        : Math.max(save.todayBest(r.date), synced.daily.date === r.date ? synced.daily.best : 0);
     const [rank, top] = await Promise.all([leaderboard.rank(board, r.date, best), leaderboard.top(board, r.date, 1, 0)]);
     if (token !== this.onlineToken || !this.rankText.active) return;
     if (rank === null || top === null) {
@@ -196,13 +197,13 @@ export class GameOverScene extends Phaser.Scene {
     }
     const leader = top[0];
     const mine = !!leader && leader.uid === leaderboard.uid;
-    this.rankText.setText(rank === 1 || mine ? t('youAreTop') : t(board === 'daily' ? 'yourRankToday' : 'yourRank', { rank }));
+    this.rankText.setText(rank === 1 || mine ? t(board === 'today' ? 'youAreTopToday' : 'youAreTop') : t(board === 'today' ? 'yourRankToday' : 'yourRank', { rank }));
     this.topText.setText(leader && !mine ? t('beatTop', { name: leader.name, score: leader.score }) : '');
   }
 
   private openBoard(): void {
     if (this.leaving) return;
-    const data: LeaderboardData = { board: this.result.mode === 'daily' ? 'daily' : 'all', date: this.result.date, from: SCENES.gameOver };
+    const data: LeaderboardData = { board: resultBoard(this.result.isNewBest), date: this.result.date, from: SCENES.gameOver };
     this.scene.launch(SCENES.leaderboard, data);
   }
 
@@ -252,8 +253,8 @@ export class GameOverScene extends Phaser.Scene {
   private restart(): void {
     if (this.leaving) return;
     this.leaving = true;
-    // Starting Game while it is paused shuts it down and starts a fresh run in the same mode.
-    this.scene.start(SCENES.game, { mode: this.result.mode });
+    // Starting Game while it is paused shuts it down and starts a fresh run.
+    this.scene.start(SCENES.game);
   }
 
   private goHome(): void {

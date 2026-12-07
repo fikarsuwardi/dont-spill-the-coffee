@@ -62,9 +62,10 @@ describe('player names', () => {
 describe('firestore rest', () => {
   it('builds paths for both boards', () => {
     expect(parentPath('all', '2026-11-24')).toBe('');
-    expect(parentPath('daily', '2026-11-24')).toBe('/daily/2026-11-24');
+    // TODAY keeps the Firestore path of the old daily challenge board, so the rules stay the same.
+    expect(parentPath('today', '2026-11-24')).toBe('/daily/2026-11-24');
     expect(entryPath('all', '2026-11-24', 'u1')).toBe('scores/u1');
-    expect(entryPath('daily', '2026-11-24', 'u1')).toBe('daily/2026-11-24/scores/u1');
+    expect(entryPath('today', '2026-11-24', 'u1')).toBe('daily/2026-11-24/scores/u1');
   });
 
   it('writes the name, a whole score and the server time', () => {

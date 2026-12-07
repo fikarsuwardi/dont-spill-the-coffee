@@ -21,7 +21,7 @@ browser (Chrome, plus Safari or Firefox).
 - [ ] Two fingers: the last pressed side wins, lifting it falls back to the other
 - [ ] Sliding a finger across the middle switches sides
 - [ ] Taps on buttons (pause, settings, share) never tilt the cup
-- [ ] Keyboard: Left / A and Right / D, Space / Enter to play, D for daily, Esc / P to pause, S for settings
+- [ ] Keyboard: Left / A and Right / D, Space / Enter to play, Esc / P to pause, S for settings
 - [ ] No page scroll, zoom, text selection or long-press menu anywhere
 
 ## 3. Obstacles (use `?debug=1&only=<type>` to repeat one)
@@ -50,7 +50,8 @@ browser (Chrome, plus Safari or Firefox).
 - [ ] Best score survives closing and reopening the browser
 - [ ] Game Over shows "You were X m from your best" correctly, and NEW BEST when beaten
 - [ ] NEW BEST slow motion happens once per run, mid-run
-- [ ] Daily challenge: same obstacle order on two devices on the same day; badge shows today's best
+- [ ] TOP 10, TODAY tab: a normal run from today shows there; Game Over shows the TODAY rank
+  (ALL TIME after a new best)
 - [ ] Share on a phone opens the share sheet with the image; on desktop it copies the text
 - [ ] The shared link opens the game
 - [ ] Settings: sound and music toggles stick; reset best needs two taps

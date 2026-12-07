@@ -7,10 +7,9 @@ import { fetchMilestones, playersLine } from '../online/players';
 import { logVisit } from '../online/visits';
 import { Milo } from '../objects/Milo';
 import { StreetWorld } from '../objects/StreetWorld';
-import { localDateKey } from '../systems/daily';
 import { ENVIRONMENTS } from '../systems/environments';
-import type { RunMode } from '../systems/run';
 import { save } from '../systems/saveData';
+import { localDateKey } from '../systems/today';
 import { Button } from '../ui/Button';
 import { IconButton } from '../ui/IconButton';
 import { bodyText, displayText } from '../ui/textStyles';
@@ -27,7 +26,7 @@ let playersFetched = false;
 
 /**
  * Home: logo, Milo holding his coffee and one huge PLAY button (the first run starts in under
- * 3 seconds). Below it: best distance and the Daily Challenge. Corners: settings and sound.
+ * 3 seconds). Below it: best distance and the credits link. Corners: settings and sound.
  */
 export class HomeScene extends Phaser.Scene {
   private world!: StreetWorld;
@@ -35,8 +34,6 @@ export class HomeScene extends Phaser.Scene {
   private logo!: Phaser.GameObjects.Container;
   private tagline!: Phaser.GameObjects.Container;
   private playButton!: Button;
-  private dailyButton!: Button;
-  private dailyBadge!: Phaser.GameObjects.Text;
   private bestText!: Phaser.GameObjects.Text;
   private soundButton!: IconButton;
   private settingsButton!: IconButton;
@@ -110,19 +107,6 @@ export class HomeScene extends Phaser.Scene {
       .text(0, 0, '', { ...bodyText(30, ART.white), stroke: hex(ART.ink), strokeThickness: 7 })
       .setOrigin(0.5);
 
-    this.dailyButton = new Button(
-      this,
-      0,
-      0,
-      'DAILY CHALLENGE',
-      { width: 380, height: 84, fontSize: 32, fill: PALETTE.courier, shade: ART.courierShade, textColor: PALETTE.text },
-      () => this.play('daily'),
-    );
-    this.dailyBadge = this.add
-      .text(0, 0, '', { ...bodyText(22, ART.white), backgroundColor: hex(PALETTE.danger) })
-      .setPadding(12, 4, 12, 4)
-      .setOrigin(0.5);
-
     this.settingsButton = new IconButton(this, 0, 0, 'gear', () => this.openSettings());
     this.soundButton = new IconButton(this, 0, 0, this.soundOn() ? 'sound' : 'mute', () => this.toggleSound());
     this.creditsLink = this.add
@@ -154,7 +138,6 @@ export class HomeScene extends Phaser.Scene {
 
     this.input.keyboard?.on('keydown-SPACE', this.playNormal, this);
     this.input.keyboard?.on('keydown-ENTER', this.playNormal, this);
-    this.input.keyboard?.on('keydown-D', this.playDaily, this);
     this.input.keyboard?.on('keydown-S', this.openSettings, this);
     this.input.keyboard?.on('keydown-T', this.openBoard, this);
     this.events.on(BESTS_RESET, this.refreshBests, this);
@@ -166,7 +149,6 @@ export class HomeScene extends Phaser.Scene {
       this.scale.off(Phaser.Scale.Events.RESIZE, this.layout, this);
       this.input.keyboard?.off('keydown-SPACE', this.playNormal, this);
       this.input.keyboard?.off('keydown-ENTER', this.playNormal, this);
-      this.input.keyboard?.off('keydown-D', this.playDaily, this);
       this.input.keyboard?.off('keydown-S', this.openSettings, this);
       this.input.keyboard?.off('keydown-T', this.openBoard, this);
       this.events.off(BESTS_RESET, this.refreshBests, this);
@@ -245,8 +227,8 @@ export class HomeScene extends Phaser.Scene {
   private refreshBests(): void {
     const best = save.best;
     this.bestText.setText(best > 0 ? `BEST ${best} m` : '');
-    const daily = save.dailyBest(localDateKey());
-    this.dailyBadge.setText(daily > 0 ? `TODAY ${daily} m` : 'NEW ROUTE TODAY');
+    // On wide screens the credits link moves next to the best line, so lay out again.
+    this.layout();
   }
 
   private soundOn(): boolean {
@@ -289,37 +271,32 @@ export class HomeScene extends Phaser.Scene {
     this.topLine.setPosition(w / 2, taglineY).setScale(Math.min(1, (w - 40) / Math.max(1, pillW)));
     this.tagline.setVisible(!this.topLine.visible);
 
-    // PLAY first, then best and Daily below it on tall screens, side by side on wide ones.
+    // PLAY first, then best and the credits link below it on tall screens. On wide, short screens
+    // best and credits share one row under PLAY.
     const top = this.world.pavingTop;
     const room = this.world.pavingBottom - top;
-    // Stacked (tall screens), side by side (wide screens), or stacked and a bit smaller.
-    const sideBySide = room < 380 && w >= 960;
-    const k = sideBySide || room >= 380 ? 1 : Phaser.Math.Clamp(room / 380, 0.78, 1);
+    const oneRow = room < 380 && w >= 960;
+    const k = oneRow || room >= 300 ? 1 : Phaser.Math.Clamp(room / 300, 0.78, 1);
     this.playButton.setScale(k);
-    this.dailyButton.setScale(k);
-    if (!sideBySide) {
+    if (!oneRow) {
       this.playButton.setPosition(w / 2, top + 100 * k);
       this.bestText.setPosition(w / 2, top + 188 * k);
-      this.dailyButton.setPosition(w / 2, top + 274 * k);
-      this.dailyBadge.setPosition(w / 2 + 150 * k, top + 228 * k);
-      this.creditsLink.setPosition(w / 2, Math.min(h - 26, top + 352 * k));
+      this.creditsLink.setPosition(w / 2, Math.min(h - 26, top + 262 * k));
     } else {
-      const mid = top + room / 2 - 10;
-      this.playButton.setPosition(w / 2 - 210, mid);
-      this.bestText.setPosition(w / 2 - 210, mid + 84);
-      this.dailyButton.setPosition(w / 2 + 230, mid);
-      this.dailyBadge.setPosition(w / 2 + 360, mid - 52);
-      this.creditsLink.setPosition(w / 2 + 230, mid + 84);
+      const hasBest = this.bestText.text !== '';
+      this.playButton.setPosition(w / 2, top + 100);
+      this.bestText.setPosition(w / 2 - 190, top + 202);
+      this.creditsLink.setPosition(hasBest ? w / 2 + 190 : w / 2, top + 202);
     }
     // Player count: under the tagline when there is room above Milo's head (tall screens), else
-    // under the credits link, else hidden.
+    // under the credits link (centered), else hidden.
     const belowTagline = taglineY + 58;
     const belowCredits = this.creditsLink.y + 44;
     const shown = this.playersText.text !== '';
     if (shown && belowTagline + 18 <= headTop - 8) {
       this.playersText.setPosition(w / 2, belowTagline).setVisible(true);
     } else if (shown && belowCredits + 18 <= h - 6) {
-      this.playersText.setPosition(this.creditsLink.x, belowCredits).setVisible(true);
+      this.playersText.setPosition(w / 2, belowCredits).setVisible(true);
     } else {
       this.playersText.setVisible(false);
     }
@@ -334,17 +311,13 @@ export class HomeScene extends Phaser.Scene {
   }
 
   private playNormal(): void {
-    this.play('normal');
+    this.play();
   }
 
-  private playDaily(): void {
-    this.play('daily');
-  }
-
-  private play(mode: RunMode = 'normal'): void {
+  private play(): void {
     // Not while Settings, the board or the name dialog is open on top.
     if (this.leaving || isNameDialogOpen() || this.scene.isActive(SCENES.settings) || this.scene.isActive(SCENES.leaderboard)) return;
     this.leaving = true;
-    this.scene.start(SCENES.game, { mode });
+    this.scene.start(SCENES.game);
   }
 }

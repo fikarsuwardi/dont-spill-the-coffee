@@ -2,10 +2,11 @@
  * Request bodies and response parsing for the Firestore REST API. Pure functions, no fetch, so
  * they can be unit tested. Data layout (see firestore.rules):
  *   scores/{uid}                 all-time best per player: { name, score, updatedAt }
- *   daily/{YYYY-MM-DD}/scores/{uid}  best of that day's daily challenge
+ *   daily/{YYYY-MM-DD}/scores/{uid}  best normal run of that local day (the TODAY board; the path
+ *                                    is from the daily challenge it replaced in 1.5.0)
  */
 
-export type Board = 'all' | 'daily';
+export type Board = 'all' | 'today';
 
 export interface Entry {
   uid: string;

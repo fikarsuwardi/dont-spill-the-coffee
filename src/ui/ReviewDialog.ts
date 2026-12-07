@@ -214,7 +214,7 @@ export function askReview(): Promise<void> {
       };
     };
 
-    // Keys typed here are for the form, not for the game (Space plays, D starts the daily).
+    // Keys typed here are for the form, not for the game (Space plays, S opens Settings).
     const swallow = (event: KeyboardEvent): void => {
       event.stopPropagation();
       if (event.key === 'Escape' && !sending) finish();

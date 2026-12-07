@@ -62,9 +62,9 @@ Landing a manhole leap with the cup tilted too far drops it (CUP DROPPED!).
 ### Names and top scorers
 
 On the first open the game asks for a name (2 to 12 letters, digits, space, `.`, `_`, `-`; change
-it in Settings). Bests are posted to an online board: all time, and one per daily challenge day.
-Home shows the #1, the run shows the #1 to beat, Game Over shows your rank, and the trophy (or T)
-opens the TOP 10. Offline, everything still works and your best is posted later.
+it in Settings). Bests are posted to an online board: all time, and TODAY (the best runs of your
+local day). Home shows the #1, the run shows the #1 to beat, Game Over shows your rank (ALL TIME
+after a new best, TODAY otherwise), and the trophy (or T) opens the TOP 10. Offline, everything still works and your best is posted later.
 
 New text (name, board, coaching, tips) follows the device language: Indonesian or English. Add
 `?lang=id` or `?lang=en` to the URL to force one, `?offline=1` to turn the board off.
@@ -76,8 +76,7 @@ bonuses; an impact or a sloppy spill breaks it.
 Sound and music start after the first tap or key press (browsers block audio before that). All
 audio is synthesized in code.
 
-Home: PLAY (or Space / Enter), DAILY CHALLENGE (or D: today's fixed route with its own best), the
-gear opens Settings (sound, music, reset best, credits, and WRITE A REVIEW after your first run),
+Home: PLAY (or Space / Enter), the gear opens Settings (sound, music, reset best, credits, and WRITE A REVIEW after your first run),
 the speaker mutes everything. After your first finished run a pause button appears in the run (or
 press Esc / P).
 

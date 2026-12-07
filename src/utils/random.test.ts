@@ -1,16 +1,16 @@
 import { describe, expect, it } from 'vitest';
-import { hashString, int, mulberry32 } from './random';
+import { int, mulberry32 } from './random';
 
 describe('seeded random', () => {
   it('gives the same sequence for the same seed', () => {
-    const a = mulberry32(hashString('dstc-daily-2026-11-19'));
-    const b = mulberry32(hashString('dstc-daily-2026-11-19'));
+    const a = mulberry32(20261119);
+    const b = mulberry32(20261119);
     for (let i = 0; i < 20; i++) expect(a()).toBe(b());
   });
 
-  it('gives different sequences for different days', () => {
-    const a = mulberry32(hashString('dstc-daily-2026-11-19'));
-    const b = mulberry32(hashString('dstc-daily-2026-11-20'));
+  it('gives different sequences for different seeds', () => {
+    const a = mulberry32(20261119);
+    const b = mulberry32(20261120);
     const seqA = Array.from({ length: 5 }, a);
     const seqB = Array.from({ length: 5 }, b);
     expect(seqA).not.toEqual(seqB);

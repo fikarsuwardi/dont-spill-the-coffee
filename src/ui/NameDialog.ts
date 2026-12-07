@@ -90,7 +90,7 @@ export function askName(options: NameDialogOptions = {}): Promise<string | null>
     root.append(form);
     document.body.append(root);
 
-    // Keys typed here are for the text field, not for the game (Space plays, D starts the daily).
+    // Keys typed here are for the text field, not for the game (Space plays, S opens Settings).
     const swallow = (event: KeyboardEvent): void => {
       event.stopPropagation();
       if (event.key === 'Escape' && options.cancellable) finish(null);
