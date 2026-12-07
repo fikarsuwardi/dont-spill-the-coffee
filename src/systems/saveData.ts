@@ -193,6 +193,16 @@ export class SaveData {
     if (next > this.players) this.write('players', next);
   }
 
+  /** Last "played N+ times" milestone shown on Home (since 1.4.2). Never goes down either. */
+  get plays(): number {
+    return readMilestone(this.read<unknown>('plays', 0));
+  }
+
+  set plays(value: number) {
+    const next = readMilestone(value);
+    if (next > this.plays) this.write('plays', next);
+  }
+
   private read<T>(key: string, fallback: T): T {
     try {
       const raw = this.store?.getItem(PREFIX + key);

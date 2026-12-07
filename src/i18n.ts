@@ -98,6 +98,8 @@ const EN = {
   reviewThanks: 'Thank you! Your review was sent.',
   // Player count on Home (rounded milestone, see src/online/players.ts).
   playedBy: 'Played by {count}+ people',
+  playedByTimes: 'Played by {count}+ people, {times}+ times',
+  playedTimes: 'Played {times}+ times',
 } as const;
 
 export type TextKey = keyof typeof EN;
@@ -165,6 +167,8 @@ const ID: Record<TextKey, string> = {
   reviewBusy: 'Sedang terlalu banyak review. Coba lagi nanti.',
   reviewThanks: 'Terima kasih! Review kamu sudah terkirim.',
   playedBy: 'Sudah dimainkan {count}+ orang',
+  playedByTimes: 'Dimainkan {count}+ orang, {times}+ kali',
+  playedTimes: 'Sudah dimainkan {times}+ kali',
 };
 
 const TABLES: Record<Lang, Record<TextKey, string>> = { en: EN, id: ID };

@@ -436,6 +436,10 @@ nothing below 100 players.
   never waited for. The owner's report site counts unique devices in `dstc-visits` (no bots, no
   `ZZTest` rows), recounts at most once an hour and only ever returns the rounded number. The
   game keeps the last one in `dstc:players` so it shows at once and offline; it never goes down.
+- Since 1.4.2 (owner request 2026-12-07) the line also says how many times the game was played
+  (visits, `main` from the same address, kept in `dstc:plays`): "Played by 500+ people, 900+
+  times" / "Dimainkan 500+ orang, 900+ kali" (`playedByTimes`), or `playedTimes` when only that
+  number has reached 100. Each number shows only from 100 and never goes down.
 
 ## 15. Art direction: Chunky Cartoon Coffee Chaos
 

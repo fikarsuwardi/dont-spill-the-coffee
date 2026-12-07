@@ -28,12 +28,21 @@ describe('player count on Home', () => {
   });
 
   it('writes the line in both languages with their own thousands separator', () => {
-    expect(playersLine(0, 'en')).toBe('');
-    expect(playersLine(400, 'en')).toBe('Played by 400+ people');
-    expect(playersLine(2000, 'en')).toBe('Played by 2,000+ people');
-    expect(playersLine(400, 'id')).toBe('Sudah dimainkan 400+ orang');
-    expect(playersLine(2000, 'id')).toBe('Sudah dimainkan 2.000+ orang');
+    expect(playersLine(0, 0, 'en')).toBe('');
+    expect(playersLine(400, 0, 'en')).toBe('Played by 400+ people');
+    expect(playersLine(2000, 0, 'en')).toBe('Played by 2,000+ people');
+    expect(playersLine(400, 0, 'id')).toBe('Sudah dimainkan 400+ orang');
+    expect(playersLine(2000, 0, 'id')).toBe('Sudah dimainkan 2.000+ orang');
     expect(t('playedBy', { count: '1,000' }, 'en')).toBe('Played by 1,000+ people');
+  });
+
+  it('adds how many times it was played, each number only from 100', () => {
+    expect(playersLine(500, 2000, 'en')).toBe('Played by 500+ people, 2,000+ times');
+    expect(playersLine(500, 2000, 'id')).toBe('Dimainkan 500+ orang, 2.000+ kali');
+    expect(playersLine(500, 99, 'en')).toBe('Played by 500+ people');
+    expect(playersLine(0, 900, 'en')).toBe('Played 900+ times');
+    expect(playersLine(0, 900, 'id')).toBe('Sudah dimainkan 900+ kali');
+    expect(playersLine(99, 99, 'id')).toBe('');
   });
 
   it('keeps the last number on the device and never lowers it', () => {
@@ -45,5 +54,16 @@ describe('player count on Home', () => {
     expect(s.players).toBe(400);
     s.players = 500;
     expect(s.players).toBe(500);
+  });
+
+  it('keeps the plays number on its own and never lowers it', () => {
+    const s = new SaveData(memoryStore());
+    expect(s.plays).toBe(0);
+    s.plays = 900;
+    s.players = 100;
+    expect(s.plays).toBe(900);
+    s.plays = 200;
+    expect(s.plays).toBe(900);
+    expect(s.players).toBe(100);
   });
 });

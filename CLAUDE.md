@@ -51,6 +51,9 @@
   100 players and never goes down. One `GET https://laporan-game.pages.dev/api/pemain?game=dont-spill-the-coffee`
   per page load (read only, nothing about the device is sent; any origin may read it), off with
   `?offline=1`. Last number in `dstc:players`. The exact count stays private to the owner's report.
+  Since 1.4.2 (owner request 2026-12-07) the line also says how many times the game was played
+  (`main` from the same address, last number in `dstc:plays`): "Played by 500+ people, 900+
+  times"; each number shows only from 100.
   Code: `src/online/players.ts`, `HomeScene.refreshPlayers` (under the tagline on tall screens,
   under the credits link on wide ones, hidden when neither fits).
 

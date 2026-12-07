@@ -3,7 +3,7 @@ import { ART, ONLINE, PALETTE, REDUCED_MOTION, SCENES } from '../config';
 import { audio } from '../audio/AudioEngine';
 import { t } from '../i18n';
 import { leaderboard, type Entry } from '../online/leaderboard';
-import { fetchMilestone, playersLine } from '../online/players';
+import { fetchMilestones, playersLine } from '../online/players';
 import { logVisit } from '../online/visits';
 import { Milo } from '../objects/Milo';
 import { StreetWorld } from '../objects/StreetWorld';
@@ -137,7 +137,7 @@ export class HomeScene extends Phaser.Scene {
       })
       .on(Phaser.Input.Events.GAMEOBJECT_POINTER_UP, () => this.openSettings());
     this.trophyButton = new IconButton(this, 0, 0, 'trophy', () => this.openBoard());
-    // "Played by 400+ people", only from 100 players (src/online/players.ts).
+    // "Played by 500+ people, 900+ times", each number only from 100 (src/online/players.ts).
     this.playersText = this.add
       .text(0, 0, '', { ...bodyText(26, ART.white), stroke: hex(ART.ink), strokeThickness: 6 })
       .setOrigin(0.5);
@@ -192,14 +192,15 @@ export class HomeScene extends Phaser.Scene {
 
   /** Shows the last known player count, then asks the server once per page load. */
   private refreshPlayers(): void {
-    this.playersText.setText(playersLine(save.players));
+    this.playersText.setText(playersLine(save.players, save.plays));
     if (playersFetched || !ONLINE.enabled) return;
     playersFetched = true;
-    void fetchMilestone(ONLINE.timeoutMs).then((milestone) => {
-      if (milestone <= save.players) return;
-      save.players = milestone;
+    void fetchMilestones(ONLINE.timeoutMs).then(({ people, plays }) => {
+      if (people <= save.players && plays <= save.plays) return;
+      save.players = people;
+      save.plays = plays;
       if (!this.alive) return;
-      this.playersText.setText(playersLine(milestone));
+      this.playersText.setText(playersLine(save.players, save.plays));
       this.layout();
     });
   }

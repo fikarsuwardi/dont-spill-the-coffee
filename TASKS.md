@@ -213,6 +213,13 @@ console errors, a run still plays.
 - [x] KO-FI in Settings opens https://ko-fi.com/freebenchtools/tip/ (the tip form directly)
   instead of the full Ko-fi page
 
+## 1.4.2: Times played on Home (requested 2026-12-07)
+
+- [x] The player count line also says how many times the game was played, "Played by 500+
+  people, 900+ times" ("Dimainkan 500+ orang, 900+ kali"), from `main` in the same report
+  address, kept in `dstc:plays` and never lowered. Each number shows only from 100. Unit tests
+  for every mix of the two numbers in both languages and for the stored number
+
 ## Backlog (after 1.0)
 
 - Draw code textures at 2x for fully sharp art on high-DPI phones
