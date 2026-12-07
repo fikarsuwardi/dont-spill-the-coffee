@@ -4,7 +4,7 @@ Page: https://fikarsuwardi.itch.io/dont-spill-the-coffee (owner request 2026-12-
 2026-12-02. Edit at https://itch.io/game/edit/5502106 (account fikarsuwardi).
 Upload: zip of `dist/` without `_headers`, kind HTML, "This file will be played in the browser".
 Embed: 450 x 800, mobile friendly (portrait), fullscreen button. Pricing: No payments.
-Installed: 1.4.1 (commit ed34da7, Ko-fi opens the tip form), replaced 2026-12-05.
+Installed: 1.5.0 (commit eab9a2f, Daily Challenge removed, TODAY holds normal runs), replaced 2026-12-07.
 Images in this folder: `cover.jpg` (1260 x 1000, itch asks 630 x 500 or the same ratio) and
 `screenshot-1.jpg` to `screenshot-5.jpg`, taken headless from a local build with online requests
 blocked.
@@ -33,8 +33,7 @@ to sit on the rim, a dog that jumps for the cup, and van doors that swing open a
 
 - One-thumb controls: hold the left or right half of the screen (Left/Right Arrow or A/D on a keyboard)
 - An endless route that changes scenery as you go: morning city, busy street, construction zone, rain, night neon
-- Daily Challenge: one fixed route for everyone, new every day
-- Online top scorer board, all time and daily
+- Online top scorer board: ALL TIME, and TODAY with the day's best runs
 - Combos and bonus meters for clean, last-moment saves
 - Friendly coaching for new players: the game shows which side to hold
 - Plays in the browser on phones and desktop. New text follows your device language (English or Bahasa Indonesia)
