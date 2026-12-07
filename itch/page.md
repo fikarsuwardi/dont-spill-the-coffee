@@ -7,7 +7,8 @@ Embed: 450 x 800, mobile friendly (portrait), fullscreen button. Pricing: No pay
 Installed: 1.5.0 (commit eab9a2f, Daily Challenge removed, TODAY holds normal runs), replaced 2026-12-07.
 Images in this folder: `cover.jpg` (1260 x 1000, itch asks 630 x 500 or the same ratio) and
 `screenshot-1.jpg` to `screenshot-5.jpg`, taken headless from a local build with online requests
-blocked.
+blocked. `screenshot-1.jpg` (Home) was retaken from 1.5.0 (eab9a2f) on 2026-12-07, without the
+Daily Challenge button; on itch it stays second, after `screenshot-3.jpg`.
 
 ## Short description
 
