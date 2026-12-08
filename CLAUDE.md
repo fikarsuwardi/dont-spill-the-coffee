@@ -20,8 +20,9 @@
 - Work only inside this folder. Do not create or modify any other project.
 - Initial download must stay under 3 MB. No runtime requests to third-party servers, except the
   online top scorer board (Firebase), which the owner explicitly requested on 2026-11-24, the
-  player review form (the owner's report site, requested 2026-12-02) and the player count on Home
-  (the same report site, requested 2026-12-02).
+  player review form (the owner's report site, requested 2026-12-02), the player count on Home
+  (the same report site, requested 2026-12-02) and the optional location card (the same report
+  site, confirmed by the owner in chat on 2026-12-08).
 - Never use copyrighted characters, music, logos or assets. Audio is synthesized with Web Audio.
 - Language (owner decision 2026-11-24): text added since 1.1 (name entry, top scorers, coaching,
   tips) goes through `src/i18n.ts` and follows the device language: Indonesian on devices set to
@@ -31,8 +32,16 @@
   the owner's Ko-fi and Trakteer pages. They are plain outbound links: no payment code, SDK or
   tracking in the game, and no other donation or payment feature unless the owner asks.
 - Visit and device log (owner request 2026-11-26): one same-origin `POST /api/visit` per page load
-  into Cloudflare D1, free plan only. Never store IP addresses and never ask for GPS. If the log
+  into Cloudflare D1, free plan only. Never store IP addresses. The browser's location may be asked
+  for only through the optional location card below (owner decision 2026-12-08). If the log
   starts recording something new, update the notice text (`dataNotice` in `src/i18n.ts`).
+- Location card (owner request 2026-12-08, 1.6.0, GAME_DESIGN section 14f): on the first Game
+  Over of a page load, until answered, a small HTML card asks for a rough location (NO / SURE).
+  The browser's permission is asked only after SURE; the position is cut to 2 decimals (about
+  1 km) and posted once from the live site to `https://laporan-game.pages.dev/api/lokasi` with
+  the device id (`dstc:device`). Any answer is kept in `dstc:location` and the card never comes
+  back. Not on itch.io; the game never waits and every failure is ignored. Code:
+  `src/online/location.ts` (pure, tested), `src/ui/LocationCard.ts`, `GameOverScene.layout`.
 - itch.io (owner request 2026-12-02): the same build is also published at
   https://fikarsuwardi.itch.io/dont-spill-the-coffee, where itch runs it in an iframe on
   `html-classic.itch.zone` (`src/online/itch.ts`). There the visit goes to the live
