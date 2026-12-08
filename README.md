@@ -9,7 +9,9 @@ while the city throws obstacles at him.
 Built with Vite, TypeScript and Phaser 4. Static build on Cloudflare Pages, plus an online top
 scorer board on Firebase (free Spark plan), a private visit and device log (one Pages Function
 and a D1 database, Cloudflare free plan) and a private review form (since 1.3.0: reviews go to the
-owner's report site and are never shown publicly).
+owner's report site and are never shown publicly). Since 1.6.0 an optional card on the first Game
+Over asks for a rough location (about 1 km) for the owner's statistics; nothing is asked before the
+player agrees.
 
 **Live: https://dont-spill-the-coffee.pages.dev**
 
@@ -125,10 +127,11 @@ src/
                       TypeScript without Phaser and has unit tests.
   audio/              Web Audio synth: sound effects and the music loop
   online/             Top scorer board (Firestore REST client and request helpers) and the
-                      visit log sender and its shared cleaning rules, review request helpers
+                      visit log sender and its shared cleaning rules, review request helpers,
+                      location card rules
   i18n.ts             Text that follows the device language (Indonesian or English)
   ui/                 Buttons, HUD, coffee meter, combo badge, floating feedback, coaching,
-                      name dialog, review dialog
+                      name dialog, review dialog, location card
   utils/              Pure helpers (seeded random, colors)
 ```
 

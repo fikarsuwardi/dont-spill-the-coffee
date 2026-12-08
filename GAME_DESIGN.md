@@ -444,6 +444,31 @@ nothing below 100 players.
   times" / "Dimainkan 500+ orang, 900+ kali" (`playedByTimes`), or `playedTimes` when only that
   number has reached 100. Each number shows only from 100 and never goes down.
 
+## 14f. Optional location card (added 2026-12-08, 1.6.0)
+
+Requested by the owner (relayed 2026-12-08) for more accurate player locations than the city from
+the network, as an optional extra. Decisions: the browser's location permission, asked only after
+the player agrees on a small card; rounded to about 1 km; never required, never repeated.
+
+- The first Game Over of a page load shows a small HTML card (`src/ui/LocationCard.ts`) 0.7 s after
+  it pops in: "Mind telling us roughly where you are? Only for player statistics, stored roughly to
+  about 1 km." / "Boleh tahu kira-kira lokasimu? Hanya untuk statistik pemain, disimpan kasar
+  sekitar 1 km." with NO / SURE (TIDAK / BOLEH). Never during a run, never on Home.
+- Placement: in the top left corner beside the result when there is room, otherwise across the top
+  with the Game Over card moved below it (`GameOverScene.layout`). Taps and keys on the card never
+  reach the game. PLAY AGAIN, HOME or TOP 10 without answering hide it until the next page load.
+- Only after SURE: `navigator.geolocation.getCurrentPosition` with `enableHighAccuracy` false, a
+  15 s timeout and a fix up to a day old. The position is cut to 2 decimals and posted once, as
+  JSON in plain text (no CORS preflight), to `https://laporan-game.pages.dev/api/lokasi`:
+  `{game, device, lat, lon, akurasi}` with the visit log's device id (`dstc:device`). Nothing is
+  read back; a refused permission or failed request is ignored.
+- Any answer is kept in `dstc:location` (`save.locationAnswer`) and the card never shows again.
+- Not on itch.io (`html-classic.itch.zone`) or without `navigator.geolocation`. Sent only from
+  https://dont-spill-the-coffee.pages.dev, never with `?offline=1`, `?debug=1` or from the dev
+  server (the card still shows there, for testing).
+- The notice in the name dialog and Settings (`dataNotice`) says the rough location is recorded
+  only if the player allows it.
+
 ## 15. Art direction: Chunky Cartoon Coffee Chaos
 
 - Thick dark outlines (6 to 8 world px, color `#1F2430`), bold silhouettes, large shapes.

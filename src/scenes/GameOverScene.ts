@@ -8,6 +8,7 @@ import { save } from '../systems/saveData';
 import { gameUrl, shareResult, shareText } from '../systems/share';
 import { resultBoard } from '../systems/today';
 import { Button } from '../ui/Button';
+import { LOCATION_CARD_SIDE_W, hideLocationCard, locationCardShown, offerLocationCard, placeLocationCard } from '../ui/LocationCard';
 import { bodyText, displayText } from '../ui/textStyles';
 import { applyView } from '../ui/view';
 import type { LeaderboardData } from './LeaderboardScene';
@@ -154,6 +155,8 @@ export class GameOverScene extends Phaser.Scene {
     this.input.on(Phaser.Input.Events.POINTER_UP, this.onPointerUp, this);
     this.input.keyboard?.on(Phaser.Input.Keyboard.Events.ANY_KEY_DOWN, this.onKey, this);
     void this.showOnline();
+    // The optional location card, once per page load until answered (src/ui/LocationCard.ts).
+    offerLocationCard(() => this.layout());
 
     this.layout();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
@@ -204,6 +207,11 @@ export class GameOverScene extends Phaser.Scene {
   private openBoard(): void {
     if (this.leaving) return;
     const data: LeaderboardData = { board: resultBoard(this.result.isNewBest), date: this.result.date, from: SCENES.gameOver };
+    // The board covers the screen: the location card waits for the next page load.
+    if (locationCardShown()) {
+      hideLocationCard();
+      this.layout();
+    }
     this.scene.launch(SCENES.leaderboard, data);
   }
 
@@ -226,8 +234,16 @@ export class GameOverScene extends Phaser.Scene {
     const { w, h } = applyView(this);
     this.backdrop.setSize(w, h);
     // Grows a little on big or short-and-wide screens so the text stays readable on landscape phones.
-    const fit = Math.min(1.3, (w - 40) / (CARD.w + 20), (h - 170) / (CARD.bottom - CARD.top + 60));
-    const panelY = Math.round(h * 0.44);
+    const fitIn = (room: number) => Math.min(1.3, (w - 40) / (CARD.w + 20), (room - 170) / (CARD.bottom - CARD.top + 60));
+    let fit = fitIn(h);
+    // The location card (once per page load): beside the result when there is room, else above it.
+    let top = 0;
+    if (locationCardShown()) {
+      const beside = (w - (CARD.w + 20) * fit) / 2 >= LOCATION_CARD_SIDE_W + 24;
+      top = Math.min(h * 0.35, placeLocationCard(beside ? 'side' : 'top'));
+      if (top > 0) fit = fitIn(h - top);
+    }
+    const panelY = Math.round(top + (h - top) * 0.44);
     this.panel.setPosition(w / 2, panelY).setScale(fit);
     this.homeButton.setPosition(w / 2, Math.min(h - 50, panelY + CARD.bottom * fit + 80));
   }
@@ -266,6 +282,7 @@ export class GameOverScene extends Phaser.Scene {
 
   private onShutdown(): void {
     this.onlineToken++;
+    hideLocationCard();
     this.scale.off(Phaser.Scale.Events.RESIZE, this.layout, this);
     this.input.off(Phaser.Input.Events.POINTER_DOWN, this.onPointerDown, this);
     this.input.off(Phaser.Input.Events.POINTER_UP, this.onPointerUp, this);

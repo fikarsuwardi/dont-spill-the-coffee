@@ -243,6 +243,20 @@ The TODAY tab was always empty: it only held Daily Challenge scores, and from 25
   The TODAY tab reads the live board (2 Dec shows Player99 775 m, 7 Dec is still empty), a new
   best shows the ALL TIME rank, a shorter run the TODAY rank, no console errors from the game
 
+## 1.6.0: optional location card (owner request 2026-12-08)
+
+- [x] First Game Over of a page load: a small card asks for a rough location (NO / SURE, TIDAK /
+  BOLEH), beside the result on wide screens, above it (the result moves down) on narrow ones
+- [x] Only after SURE the browser asks for permission; the position goes once to laporan-game
+  `/api/lokasi`, rounded to 2 decimals, live site only; any answer is kept in `dstc:location`
+- [x] Not on itch.io or without geolocation; PLAY AGAIN, HOME or TOP 10 hide an unanswered card
+- [x] `dataNotice` mentions the rough location in both languages
+- [x] Unit tests for the body, rounding, hosts, the saved answer and the text; checked in a browser
+  with `?offline=1&debug=1` (localStorage never edited by hand, each answer on its own fresh
+  localhost origin): 375 x 812 Indonesian (TIDAK, no card after a reload), 1280 x 800 English
+  (SURE, permission asked with the right options, nothing sent from localhost), landscape
+  812 x 375 Indonesian (beside the result, TOP 10 hides it), Settings fits on 375 x 812
+
 ## Backlog (after 1.0)
 
 - Draw code textures at 2x for fully sharp art on high-DPI phones

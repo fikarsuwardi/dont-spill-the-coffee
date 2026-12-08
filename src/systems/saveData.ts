@@ -5,6 +5,7 @@
  */
 
 import { REVIEW_NAME_MAX, REVIEW_TEXT_MAX, isScore, type SentReview } from '../online/review';
+import { isLocationAnswer, type LocationAnswer } from '../online/location';
 import { readMilestone } from '../online/players';
 import { DEVICE_ID, randomDeviceId } from '../online/visitRecord';
 
@@ -146,6 +147,17 @@ export class SaveData {
   set review(value: SentReview | null) {
     if (value) this.write('review', value);
     else this.remove('review');
+  }
+
+  /** The answer to the location card (src/ui/LocationCard.ts), or null before one was given. */
+  get locationAnswer(): LocationAnswer | null {
+    const raw = this.read<unknown>('location', null);
+    return isLocationAnswer(raw) ? raw : null;
+  }
+
+  set locationAnswer(value: LocationAnswer | null) {
+    if (value) this.write('location', value);
+    else this.remove('location');
   }
 
   /** How often the player handled this obstacle the right way (coaching fades after a few). */

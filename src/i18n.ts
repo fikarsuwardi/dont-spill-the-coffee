@@ -39,7 +39,11 @@ const EN = {
   nameBadChars: 'Letters, numbers, space . _ - only.',
   nameBlocked: 'Please pick a different name.',
   // Visit log notice (name dialog and Settings).
-  dataNotice: 'This game records your device type and approximate city for statistics.',
+  dataNotice: 'This game records your device type and approximate city for statistics, and your rough location (about 1 km) only if you allow it.',
+  // Location card (first Game Over of a page load, see src/ui/LocationCard.ts).
+  locationAsk: 'Mind telling us roughly where you are? Only for player statistics, stored roughly to about 1 km.',
+  locationYes: 'SURE',
+  locationNo: 'NO',
   // Leaderboard.
   topScorers: 'TOP SCORERS',
   tabAllTime: 'ALL TIME',
@@ -114,7 +118,10 @@ const ID: Record<TextKey, string> = {
   nameTooShort: 'Minimal 2 huruf.',
   nameBadChars: 'Hanya huruf, angka, spasi . _ -',
   nameBlocked: 'Coba nama yang lain.',
-  dataNotice: 'Game ini mencatat jenis perangkat dan perkiraan kota untuk statistik.',
+  dataNotice: 'Game ini mencatat jenis perangkat dan perkiraan kota untuk statistik, serta lokasi kasar (sekitar 1 km) hanya kalau kamu izinkan.',
+  locationAsk: 'Boleh tahu kira-kira lokasimu? Hanya untuk statistik pemain, disimpan kasar sekitar 1 km.',
+  locationYes: 'BOLEH',
+  locationNo: 'TIDAK',
   topScorers: 'TOP SCORER',
   tabAllTime: 'SEPANJANG MASA',
   tabToday: 'HARI INI',
