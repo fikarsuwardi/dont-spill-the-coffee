@@ -105,6 +105,10 @@ const EN = {
   playedBy: 'Played by {count}+ people',
   playedByTimes: 'Played by {count}+ people, {times}+ times',
   playedTimes: 'Played {times}+ times',
+  // Christmas theme (1 December to 6 January, see src/systems/christmas.ts).
+  merryChristmas: 'MERRY CHRISTMAS',
+  christmasOn: 'CHRISTMAS ON',
+  christmasOff: 'CHRISTMAS OFF',
 } as const;
 
 export type TextKey = keyof typeof EN;
@@ -178,6 +182,9 @@ const ID: Record<TextKey, string> = {
   playedBy: 'Sudah dimainkan {count}+ orang',
   playedByTimes: 'Dimainkan {count}+ orang, {times}+ kali',
   playedTimes: 'Sudah dimainkan {times}+ kali',
+  merryChristmas: 'SELAMAT NATAL',
+  christmasOn: 'TEMA NATAL NYALA',
+  christmasOff: 'TEMA NATAL MATI',
 };
 
 const TABLES: Record<Lang, Record<TextKey, string>> = { en: EN, id: ID };

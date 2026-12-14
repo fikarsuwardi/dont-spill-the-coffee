@@ -257,6 +257,25 @@ The TODAY tab was always empty: it only held Daily Challenge scores, and from 25
   (SURE, permission asked with the right options, nothing sent from localhost), landscape
   812 x 375 Indonesian (beside the result, TOP 10 hides it), Settings fits on 375 x 812
 
+## 1.7.0: Christmas theme (owner request 2026-12-14)
+
+- [x] Season 1 December to 6 January by the local date, `?xmas=1` / `?xmas=0` for testing; outside
+  it the game is unchanged (no textures, no Settings row)
+- [x] Snow on roofs and the near curb, string lights with a glow (brighter at night), falling snow
+  except on the rainy street, all behind the gameplay objects
+- [x] Santa hat, candy cane cup walls, lid band with holly, garland on the cafe awning,
+  MERRY CHRISTMAS / SELAMAT NATAL ribbon on Home
+- [x] Bell melody, sleigh bells and a bell chime at every 100 m (Web Audio only)
+- [x] CHRISTMAS ON / OFF in Settings (season only), kept in `dstc:xmas`; 1.6 saves keep every key
+  and read as ON (unit tests)
+- [x] Skyline texture identical to 1.6.0 after moving its layout to `src/art/skyline.ts` (same
+  pixel hash)
+- [x] Checked in a browser with `?offline=1&debug=1` on localhost: 360 x 780 and 360 x 640
+  Indonesian, 1280 x 800 English; Home, Settings (switch off, reload, on), a run on the morning,
+  rainy (no snow) and night streets, the awning, Game Over; `?xmas=0`; reduced motion (no snow,
+  steady lights); no console errors
+- [ ] Not checked on a real phone yet
+
 ## Backlog (after 1.0)
 
 - Draw code textures at 2x for fully sharp art on high-DPI phones

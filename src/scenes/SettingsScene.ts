@@ -1,8 +1,9 @@
 import Phaser from 'phaser';
-import { ART, CREDITS, LINKS, OUTLINE, PALETTE, SCENES } from '../config';
+import { ART, CREDITS, LINKS, OUTLINE, PALETTE, SCENES, XMAS } from '../config';
 import { audio } from '../audio/AudioEngine';
 import { t } from '../i18n';
 import { leaderboard } from '../online/leaderboard';
+import { CHRISTMAS_SEASON } from '../systems/christmas';
 import { save } from '../systems/saveData';
 import { askName, isNameDialogOpen } from '../ui/NameDialog';
 import { askReview, isReviewDialogOpen } from '../ui/ReviewDialog';
@@ -14,6 +15,8 @@ import { applyView } from '../ui/view';
 export const BESTS_RESET = 'bests-reset';
 /** Emitted on the Home scene after the player changed their name. */
 export const NAME_CHANGED = 'name-changed';
+/** Emitted on the Home scene after the Christmas theme was turned on or off. */
+export const CHRISTMAS_CHANGED = 'christmas-changed';
 
 const PANEL = { w: 560, top: -470, bottom: 440 } as const;
 /** Support buttons in one row under the data notice; a link left empty in `LINKS` is skipped. */
@@ -27,8 +30,9 @@ const CLOSE_ROOM = 130;
 const ROW = 105;
 
 /**
- * Settings overlay, opened from Home only (never blocks gameplay): sound, music, reset best,
- * the review form (after the first run), credits and the support links.
+ * Settings overlay, opened from Home only (never blocks gameplay): sound, music, the Christmas
+ * theme (in its season only), reset best, the review form (after the first run), credits and the
+ * support links.
  */
 export class SettingsScene extends Phaser.Scene {
   private panel!: Phaser.GameObjects.Container;
@@ -37,6 +41,7 @@ export class SettingsScene extends Phaser.Scene {
   private musicButton!: Button;
   private resetButton!: Button;
   private nameButton!: Button;
+  private christmasButton: Button | null = null;
   private reviewButton: Button | null = null;
   private resetArmedUntil = 0;
   private bottom: number = PANEL.bottom;
@@ -62,10 +67,15 @@ export class SettingsScene extends Phaser.Scene {
     );
     this.soundButton = new Button(this, 0, -185, '', toggle, () => this.toggle('sound'));
     this.musicButton = new Button(this, 0, -80, '', toggle, () => this.toggle('music'));
+    // Christmas theme switch (owner request 2026-12-14) only in its season; the rest moves down a row.
+    this.christmasButton = CHRISTMAS_SEASON
+      ? new Button(this, 0, 25, '', toggle, () => this.toggleChristmas())
+      : null;
+    const below = this.christmasButton ? ROW : 0;
     this.resetButton = new Button(
       this,
       0,
-      25,
+      25 + below,
       'RESET BEST',
       { ...toggle, fill: ART.white, shade: 0xd6d9e0, textColor: PALETTE.danger },
       () => this.reset(),
@@ -75,13 +85,13 @@ export class SettingsScene extends Phaser.Scene {
       ? new Button(
           this,
           0,
-          25 + ROW,
+          25 + below + ROW,
           '',
           { ...toggle, fontSize: 30, fill: PALETTE.courier, shade: ART.courierShade, textColor: PALETTE.text },
           () => void this.openReview(),
         )
       : null;
-    const shift = this.reviewButton ? ROW : 0;
+    const shift = below + (this.reviewButton ? ROW : 0);
     const creditsTitle = this.add.text(0, 112 + shift, 'CREDITS', bodyText(30)).setOrigin(0.5);
     const credits = this.add
       .text(0, 142 + shift, CREDITS.join('\n'), { ...bodyText(22), lineSpacing: 6 })
@@ -96,6 +106,7 @@ export class SettingsScene extends Phaser.Scene {
       .setOrigin(0.5, 0);
     const items: Phaser.GameObjects.GameObject[] = [card, title, this.nameButton, this.soundButton, this.musicButton, this.resetButton, creditsTitle, credits, notice];
     if (this.reviewButton) items.push(this.reviewButton);
+    if (this.christmasButton) items.push(this.christmasButton);
     this.bottom = PANEL.bottom + shift;
     if (SUPPORT.length) {
       const supportTitle = this.add
@@ -157,6 +168,13 @@ export class SettingsScene extends Phaser.Scene {
     this.refreshLabels();
   }
 
+  private toggleChristmas(): void {
+    save.christmas = !save.christmas;
+    audio.setChristmas(save.christmas);
+    this.refreshLabels();
+    this.scene.get(SCENES.home).events.emit(CHRISTMAS_CHANGED);
+  }
+
   /** Two taps: the first arms, the second (within 3 s) resets. */
   private reset(): void {
     const now = this.time.now;
@@ -195,6 +213,11 @@ export class SettingsScene extends Phaser.Scene {
   private refreshLabels(): void {
     this.nameButton.setLabel(t('nameSetting', { name: save.name ?? '?' }));
     this.reviewButton?.setLabel(t(save.review ? 'reviewEdit' : 'reviewWrite'));
+    this.christmasButton?.setLabel(t(save.christmas ? 'christmasOn' : 'christmasOff'));
+    if (this.christmasButton) {
+      if (save.christmas) this.christmasButton.setColors(XMAS.red, XMAS.redShade);
+      else this.christmasButton.setColors(0xb7bcc6, 0x8f95a1);
+    }
     const s = save.settings;
     for (const [button, on, name] of [
       [this.soundButton, s.sound, 'SOUND'],

@@ -1,6 +1,8 @@
 import Phaser from 'phaser';
-import { DEPTH } from '../config';
+import { DEPTH, REDUCED_MOTION, XMAS_FX } from '../config';
+import { CURB_SNOW, XMAS_TEX } from '../art/christmasTextures';
 import { TEX } from '../art/textures';
+import { CHRISTMAS_SEASON } from '../systems/christmas';
 import { ROAD_TEX, WORLD_TEX } from '../art/worldTextures';
 import { ENVIRONMENTS, type EnvDef } from '../systems/environments';
 import { lerpColor } from '../utils/color';
@@ -27,6 +29,16 @@ const PARALLAX = {
 
 /** Seconds for one environment to blend into the next. */
 const BLEND_S = 1.4;
+
+/** Christmas layers (GAME_DESIGN section 12b), made only in the season. */
+interface XmasLayers {
+  roofs: Phaser.GameObjects.TileSprite;
+  lights: Phaser.GameObjects.TileSprite;
+  glow: Phaser.GameObjects.TileSprite;
+  curbSnow: Phaser.GameObjects.TileSprite;
+  /** Null with reduced motion: no falling snow then. */
+  snow: Phaser.GameObjects.Particles.ParticleEmitter | null;
+}
 
 interface Look {
   skyTop: number;
@@ -80,6 +92,9 @@ export class StreetWorld {
   private readonly paving: Phaser.GameObjects.TileSprite;
   private readonly rain: Phaser.GameObjects.Particles.ParticleEmitter;
   private readonly rainZone = new Phaser.Geom.Rectangle(0, -60, 800, 10);
+  private readonly xmas: XmasLayers | null = null;
+  private readonly snowZone = new Phaser.Geom.Rectangle(0, -30, 800, 10);
+  private christmas = false;
 
   private width = 0;
   private skyBottomY = 0;
@@ -98,14 +113,37 @@ export class StreetWorld {
       this.dreamCups.push(scene.add.image(0, 0, WORLD_TEX.dreamCup).setAlpha(0).setScale(0.7 + (i % 3) * 0.2));
     }
     this.buildings = tile(TEX.buildings);
+    const roofs = CHRISTMAS_SEASON ? tile(XMAS_TEX.roofs) : null;
     this.neon = tile(WORLD_TEX.neon).setAlpha(0);
+    const lights = CHRISTMAS_SEASON ? tile(XMAS_TEX.lights) : null;
     this.walkFar = tile(TEX.walkFar);
     // Lighting tints the background only, so gameplay objects stay readable.
     this.light = scene.add.rectangle(0, 0, 10, 10, 0x000000, 1).setOrigin(0, 0).setAlpha(0);
+    // The glow of the lights sits above the lighting, so they shine at night.
+    const glow = CHRISTMAS_SEASON ? tile(XMAS_TEX.glow).setBlendMode(Phaser.BlendModes.ADD) : null;
     this.road = tile(ROAD_TEX.dashed);
     this.roadNext = tile(ROAD_TEX.dashed).setAlpha(0);
     this.curb = tile(TEX.curb);
+    const curbSnow = CHRISTMAS_SEASON ? tile(XMAS_TEX.curbSnow) : null;
     this.paving = tile(TEX.paving);
+    if (roofs && lights && glow && curbSnow) {
+      // Behind every gameplay object (they all have a higher depth), in front of the street.
+      const snow = REDUCED_MOTION
+        ? null
+        : scene.add.particles(0, 0, XMAS_TEX.snow, {
+            emitting: false,
+            lifespan: XMAS_FX.snowLifeMs,
+            speedY: { min: XMAS_FX.snowFallMin, max: XMAS_FX.snowFallMax },
+            speedX: { min: -50, max: 20 },
+            scale: { min: 0.35, max: 1 },
+            alpha: { min: 0.6, max: 0.95 },
+            frequency: XMAS_FX.snowEveryMs,
+            quantity: 1,
+            emitZone: { type: 'random', source: this.snowZone, quantity: 0 },
+          });
+      this.xmas = { roofs, lights, glow, curbSnow, snow };
+      for (const layer of [roofs, lights, glow, curbSnow]) layer.setVisible(false);
+    }
     this.rain = scene.add
       .particles(0, 0, WORLD_TEX.rain, {
         emitting: false,
@@ -149,6 +187,13 @@ export class StreetWorld {
     this.place(this.curb, curbTop, width, BAND.curb);
     this.place(this.paving, this.pavingTop, width, Math.max(1, height - this.pavingTop));
     this.rainZone.setTo(0, -60, width + 400, 10);
+    if (this.xmas) {
+      this.place(this.xmas.roofs, buildingsTop, width, BAND.buildings);
+      this.place(this.xmas.lights, buildingsTop, width, BAND.buildings);
+      this.place(this.xmas.glow, buildingsTop, width, BAND.buildings);
+      this.place(this.xmas.curbSnow, curbTop - CURB_SNOW.above, width, CURB_SNOW.h);
+      this.snowZone.setTo(-20, -30, width + 40, 10);
+    }
     this.dreamCups.forEach((cup, i) => cup.setPosition(((i + 0.5) * width) / this.dreamCups.length, 120 + (i % 3) * 90));
     this.apply();
   }
@@ -168,7 +213,31 @@ export class StreetWorld {
       this.roadNext.setTexture(key).setAlpha(0);
     }
     this.rain.emitting = env.weather === 'rain';
+    this.updateSnow();
     this.apply();
+  }
+
+  /**
+   * Shows or hides the Christmas layers (only exist in the season). Snow falls everywhere except
+   * on the rainy street, which keeps its rain.
+   */
+  setChristmas(on: boolean): void {
+    if (!this.xmas) return;
+    const was = this.christmas;
+    this.christmas = on;
+    const { roofs, lights, glow, curbSnow, snow } = this.xmas;
+    for (const layer of [roofs, lights, glow, curbSnow]) layer.setVisible(on);
+    if (snow && !on) snow.killAll();
+    this.updateSnow(on && !was);
+  }
+
+  private updateSnow(prefill = false): void {
+    const snow = this.xmas?.snow;
+    if (!snow) return;
+    const want = this.christmas && this.env.weather !== 'rain';
+    snow.emitting = want;
+    // Fill the sky at once instead of waiting for the first flakes to fall.
+    if (want && prefill) snow.fastForward(XMAS_FX.snowLifeMs * 0.6);
   }
 
   /** Advances blends and ambient animation. Call once per frame. */
@@ -187,6 +256,11 @@ export class StreetWorld {
       cup.y += Math.sin(this.time * 1.3 + i) * 0.25;
       cup.rotation = Math.sin(this.time * 0.8 + i * 2) * 0.2;
     });
+    if (this.xmas && this.christmas) {
+      const base = XMAS_FX.glowDay + (XMAS_FX.glowNight - XMAS_FX.glowDay) * this.look.neon;
+      const twinkle = REDUCED_MOTION ? 1 : 1 - XMAS_FX.twinkle * (0.5 + 0.5 * Math.sin(this.time * 4));
+      this.xmas.glow.setAlpha(base * twinkle);
+    }
   }
 
   /** Scrolls every layer by `px` world pixels at the gameplay plane. */
@@ -202,6 +276,19 @@ export class StreetWorld {
     for (const cup of this.dreamCups) {
       cup.x -= px * PARALLAX.dream;
       if (cup.x < -60) cup.x += this.width + 120;
+    }
+    if (this.xmas) {
+      const { roofs, lights, glow, curbSnow, snow } = this.xmas;
+      roofs.tilePositionX = this.buildings.tilePositionX;
+      lights.tilePositionX = this.buildings.tilePositionX;
+      glow.tilePositionX = this.buildings.tilePositionX;
+      curbSnow.tilePositionX = this.curb.tilePositionX;
+      // Flakes drift back with the scenery and wrap around, so the sky stays evenly filled.
+      const dx = px * XMAS_FX.snowParallax;
+      if (this.christmas) snow?.forEachAlive((p) => {
+        p.x -= dx;
+        if (p.x < -20) p.x += this.width + 40;
+      }, this);
     }
   }
 
@@ -231,6 +318,7 @@ export class StreetWorld {
     this.sky.fillRect(0, 0, this.width, this.skyBottomY);
     this.clouds.setAlpha(l.cloudAlpha);
     this.buildings.setTint(l.backTint);
+    this.xmas?.roofs.setTint(l.backTint);
     this.walkFar.setTint(lerpColor(0xffffff, l.backTint, 0.5));
     this.light.setFillStyle(l.lightColor, 1).setAlpha(l.lightAlpha);
     this.neon.setAlpha(l.neon);

@@ -58,6 +58,7 @@ class AudioEngine {
   private musicOn = true;
   private readonly music = new MusicLoop();
   private weather: Weather = 'none';
+  private christmas = false;
   private rain: { src: AudioBufferSourceNode; gain: GainNode } | null = null;
 
   /** Call from any user gesture. Safe to call often. */
@@ -98,6 +99,15 @@ class AudioEngine {
 
   get musicEnabled(): boolean {
     return this.musicOn;
+  }
+
+  /**
+   * Christmas theme (src/systems/christmas.ts): bells play the melody, sleigh bells replace the
+   * hats and the 100 m flag rings a bell. Same song, so nothing new has to be learned or loaded.
+   */
+  setChristmas(on: boolean): void {
+    this.christmas = on;
+    this.music.christmas = on;
   }
 
   /** Switches the music to an environment's variant at the next bar. */
@@ -209,6 +219,15 @@ class AudioEngine {
         tone(392, 0, 0.12, { type: 'triangle', vol: 0.14, to: 260 });
         break;
       case 'milestone':
+        if (this.christmas) {
+          // Church bell style chime: G6, C7, E7 with a bright inharmonic partial, then a jingle.
+          [1567.98, 2093, 2637.02].forEach((f, i) => {
+            tone(f, i * 0.09, 0.7, { type: 'sine', vol: 0.16 });
+            tone(f * 2.76, i * 0.09, 0.18, { type: 'sine', vol: 0.04 });
+          });
+          noise(0.27, 0.3, { vol: 0.12, type: 'bandpass', freq: 8000, q: 1.4 });
+          break;
+        }
         [783.99, 1046.5, 1318.5].forEach((f, i) => tone(f, i * 0.08, 0.1, { type: 'square', vol: 0.07, filter: 3000 }));
         tone(1567.98, 0.24, 0.25, { type: 'square', vol: 0.07, filter: 3000 });
         break;
@@ -314,6 +333,8 @@ class MusicLoop {
   private step = 0;
   private nextTime = 0;
   private variant: MusicVariant = { bpm: 108, transpose: 0, minor: false, lead: 'sine', hats: 0.8 };
+  /** Christmas theme: bell melody and sleigh bells (takes effect at the next note). */
+  christmas = false;
   private pending: MusicVariant | null = null;
   /** Chord roots (MIDI) and tones for C, G, Am, F (major) or Am, F, C, G (minor feel). */
   private static readonly MAJOR = [
@@ -388,15 +409,54 @@ class MusicLoop {
     if (s === 6 || s === 14) this.note(chord.root + 12, t, len * 1.5, 'triangle', 0.3);
     // Off-beat chord plucks.
     if (s === 4 || s === 12) chord.tones.forEach((n) => this.note(n, t, len * 1.4, 'square', 0.06, 1800));
-    // Hats on every eighth, accented off-beats.
-    if (s % 2 === 0 && v.hats > 0) this.hat(t, (s % 4 === 2 ? 0.12 : 0.06) * v.hats);
+    // Hats on every eighth, accented off-beats (sleigh bells at Christmas, also on calm variants).
+    if (this.christmas) {
+      if (s % 2 === 0) this.jingle(t, (s % 4 === 2 ? 0.2 : 0.1) * Math.max(0.6, v.hats));
+    } else if (s % 2 === 0 && v.hats > 0) this.hat(t, (s % 4 === 2 ? 0.12 : 0.06) * v.hats);
     // Melody.
     const m = MusicLoop.MELODY[bar][s];
     if (m >= 0) {
       const n = m >= 12 ? chord.tones[0] + 12 : chord.tones[m];
-      this.note(n + 12, t, len * 1.8, v.lead, v.lead === 'square' ? 0.06 : 0.16, v.lead === 'square' ? 2400 : undefined);
+      if (this.christmas) this.bell(n + 12, t, len * 4, 0.1);
+      else this.note(n + 12, t, len * 1.8, v.lead, v.lead === 'square' ? 0.06 : 0.16, v.lead === 'square' ? 2400 : undefined);
       this.note(n + 24, t, len * 0.8, 'triangle', 0.03);
     }
+  }
+
+  /** A small bell: a pure tone with a quick, bright inharmonic partial (glockenspiel like). */
+  private bell(midi: number, t: number, dur: number, vol: number): void {
+    const ctx = this.ctx!;
+    const freq = 440 * Math.pow(2, (midi - 69) / 12);
+    for (const [ratio, level, length] of [
+      [1, vol, dur],
+      [2.76, vol * 0.3, dur * 0.35],
+    ] as Array<[number, number, number]>) {
+      const osc = ctx.createOscillator();
+      osc.type = 'sine';
+      osc.frequency.value = freq * ratio;
+      const g = envelope(ctx, t, length, level, 0.003);
+      osc.connect(g);
+      g.connect(this.out!);
+      osc.start(t);
+      osc.stop(t + length + 0.05);
+    }
+  }
+
+  /** Sleigh bells: a short shake of bright band-passed noise. */
+  private jingle(t: number, vol: number): void {
+    const ctx = this.ctx!;
+    const src = ctx.createBufferSource();
+    src.buffer = this.noise;
+    const f = ctx.createBiquadFilter();
+    f.type = 'bandpass';
+    f.frequency.value = 8500;
+    f.Q.value = 1.6;
+    const g = envelope(ctx, t, 0.1, vol, 0.004);
+    src.connect(f);
+    f.connect(g);
+    g.connect(this.out!);
+    src.start(t, Math.random() * 0.5);
+    src.stop(t + 0.14);
   }
 
   private note(midi: number, t: number, dur: number, type: OscillatorType, vol: number, filter?: number): void {

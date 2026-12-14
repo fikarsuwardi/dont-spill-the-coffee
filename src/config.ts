@@ -101,6 +101,34 @@ export const ART = {
   beak: 0xffa53d,
 } as const;
 
+/** Christmas theme colors (src/systems/christmas.ts, GAME_DESIGN section 12b). */
+export const XMAS = {
+  red: 0xe8414b,
+  redShade: 0xb92d37,
+  green: 0x2fae6b,
+  greenDark: 0x1d7a48,
+  gold: 0xffd23f,
+  snow: 0xffffff,
+  snowShade: 0xd9e7f2,
+  /** Bulb colors of the string lights, in order along the wire. */
+  bulbs: [0xff4d5a, 0x3ecf8e, 0xffd23f, 0x3ee6ff, 0xff9f1c],
+} as const;
+
+/** Christmas theme motion: snowfall and the twinkle of the string lights. */
+export const XMAS_FX = {
+  /** New snowflake every this many ms. */
+  snowEveryMs: 70,
+  snowLifeMs: 12_000,
+  snowFallMin: 90,
+  snowFallMax: 170,
+  /** Flakes move with the scenery at this share of the road speed (between skyline and road). */
+  snowParallax: 0.55,
+  /** Glow of the lights by day and at night (neon), and how much it twinkles. */
+  glowDay: 0.35,
+  glowNight: 1,
+  twinkle: 0.3,
+} as const;
+
 /** World outline thickness for the chunky cartoon look. */
 export const OUTLINE = 6;
 

@@ -2,6 +2,8 @@ import Phaser from 'phaser';
 import { ART, COACH, COMBO, CUP_PHYSICS, DEPTH, EFFECTS, OUTLINE } from '../../config';
 import { CAR_DOOR, OB, OB_ORIGIN } from '../../art/obstacleTextures';
 import { WORLD_ORIGIN, WORLD_TEX } from '../../art/worldTextures';
+import { XMAS_TEX } from '../../art/christmasTextures';
+import { christmasOn } from '../../systems/christmas';
 import { CUP, innerHalfWidthAt } from '../../art/cupGeometry';
 import type { ContactPhase } from '../../systems/contacts';
 import type { CupInfluence } from '../../systems/cupPhysics';
@@ -372,6 +374,12 @@ export class Refill extends Obstacle {
       .image(1.2 * PPM - 162, 0, WORLD_TEX.awning)
       .setOrigin(WORLD_ORIGIN.awning.x, WORLD_ORIGIN.awning.y);
     this.add(awning);
+    if (christmasOn()) {
+      // Snow and a garland on the awning (looks only).
+      this.add(
+        scene.add.image(awning.x, 0, XMAS_TEX.garland).setOrigin(WORLD_ORIGIN.awning.x, WORLD_ORIGIN.awning.y),
+      );
+    }
     for (let i = 0; i < 3; i++) {
       const drop = scene.add.image(0, 0, WORLD_TEX.drip).setDepth(DEPTH.behindMilo);
       this.drops.push(drop);

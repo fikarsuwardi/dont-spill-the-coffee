@@ -65,6 +65,11 @@
   times"; each number shows only from 100.
   Code: `src/online/players.ts`, `HomeScene.refreshPlayers` (under the tagline on tall screens,
   under the credits link on wide ones, hidden when neither fits).
+- Christmas theme (owner request 2026-12-14, 1.7.0, GAME_DESIGN section 12b): 1 December to
+  6 January by the local date, looks and sound only (never routes, rules or scores). Players can
+  turn it off in Settings (`dstc:xmas`). Code: `src/systems/christmas.ts` (pure, tested),
+  `src/art/christmasTextures.ts`, overlays in `StreetWorld`, `Milo` and the `Refill` awning.
+  `?xmas=1` / `?xmas=0` force it for testing.
 
 ## Stack
 

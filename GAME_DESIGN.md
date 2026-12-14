@@ -324,6 +324,31 @@ hiss, the dream route adds floating pastel cups. The music switches to the envir
 (tempo, key, major or minor feel, lead sound, hats) at the next bar. Obstacle focus multiplies the
 pick weights (for example cones x3 in the construction zone, puddles x3 in the rain).
 
+## 12b. Christmas theme (added 2026-12-14, 1.7.0)
+
+Owner request 2026-12-14 ("update game dont spill coffee dengan tema natal"), plan approved the
+same day. Looks and sound only: routes, obstacles, rules, physics and scores are exactly the same.
+
+- When: 1 December to 6 January by the device's local date, fixed at page load
+  (`src/systems/christmas.ts`). Outside it the game boots exactly as before (no theme textures, no
+  switch in Settings). `?xmas=1` and `?xmas=0` force the season on or off for testing.
+- Switch: CHRISTMAS ON / OFF (TEMA NATAL NYALA / MATI) in Settings, under MUSIC, only in the season.
+  Stored in its own key `dstc:xmas` (only an explicit OFF is stored as false), so older saves and
+  the sound settings are untouched. RESET BEST keeps it. Switching updates Home at once.
+- Street: snow on every roof and rooftop box, string lights on every building (a soft glow that
+  twinkles, brighter on the night street), snow piled on the near curb, falling snow behind all
+  gameplay objects that drifts with the scenery. The rainy street keeps its rain (no snow there).
+  The overlays use the same seeded skyline layout as the buildings (`src/art/skyline.ts`).
+- Milo: a Santa hat over the helmet; candy cane stripes on the cup walls only (the coffee stays
+  easy to read) and a red lid band with a holly sprig.
+- Cafe awning (refill pickup): snow and a garland with baubles.
+- Home: a red "MERRY CHRISTMAS" ("SELAMAT NATAL") ribbon on the logo.
+- Sound (Web Audio, no files): the same song with a bell melody and sleigh bells instead of hats;
+  the 100 m flag rings a bell chime.
+- Reduced motion: no falling snow and no twinkle; the static decorations stay.
+- Cost: the frame time on a 360 x 780 view went from about 4.0 to 4.4 ms (median, stepped frames),
+  the JS bundle grew by about 3 KB gzip.
+
 ## 13. Daily challenge (removed in 1.5.0)
 
 From 1.0 to 1.4 Home had a DAILY CHALLENGE button: one fixed route per local date with its own

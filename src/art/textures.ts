@@ -1,10 +1,13 @@
 import Phaser from 'phaser';
 import { ART, FONT_FAMILY, OUTLINE, PALETTE } from '../config';
 import { hex, rgba } from '../utils/color';
-import { int, mulberry32 } from '../utils/random';
+import { mulberry32 } from '../utils/random';
+import { CHRISTMAS_SEASON } from '../systems/christmas';
 import { INK, fillAndOutline, makeTexture, roundRectPath } from './canvasKit';
+import { drawChristmasTextures } from './christmasTextures';
 import { CUP } from './cupGeometry';
 import { drawObstacleTextures } from './obstacleTextures';
+import { SKYLINE, skylineLayout } from './skyline';
 import { drawWorldTextures } from './worldTextures';
 
 /**
@@ -45,6 +48,8 @@ export function generatePlaceholderTextures(scene: Phaser.Scene): void {
   drawEnvironment(scene);
   drawObstacleTextures(scene);
   drawWorldTextures(scene);
+  // Only in the season (src/systems/christmas.ts), so the rest of the year boots as before.
+  if (CHRISTMAS_SEASON) drawChristmasTextures(scene);
 }
 
 function drawMilo(scene: Phaser.Scene): void {
@@ -234,44 +239,30 @@ function drawEnvironment(scene: Phaser.Scene): void {
   });
 
   // Skyline: desaturated so gameplay objects pop. Seeded, so it is always the same.
-  makeTexture(scene, TEX.buildings, 1024, 440, (ctx) => {
-    const rng = mulberry32(1234);
+  makeTexture(scene, TEX.buildings, SKYLINE.width, SKYLINE.height, (ctx) => {
     const colors = [ART.buildingA, ART.buildingB, ART.buildingC];
-    let x = 0;
-    let i = 0;
-    while (x < 1024) {
-      let bw = int(rng, 96, 168);
-      if (x + bw > 1024 - 70) bw = 1024 - x;
-      const bh = int(rng, 170, 400);
-      const by = 440 - bh;
-      ctx.fillStyle = hex(colors[i % colors.length]);
-      ctx.fillRect(x, by, bw, bh);
+    skylineLayout().forEach((b, i) => {
+      ctx.fillStyle = hex(b.color);
+      ctx.fillRect(b.x, b.y, b.w, b.h);
       ctx.strokeStyle = hex(ART.buildingInk);
       ctx.lineWidth = 3;
-      ctx.strokeRect(x + 1.5, by + 1.5, bw - 3, bh + 4);
+      ctx.strokeRect(b.x + 1.5, b.y + 1.5, b.w - 3, b.h + 4);
       // Roof trim.
       ctx.fillStyle = rgba(ART.buildingInk, 0.35);
-      ctx.fillRect(x, by, bw, 10);
+      ctx.fillRect(b.x, b.y, b.w, 10);
       // Windows.
       ctx.fillStyle = hex(ART.buildingWindow);
-      const cols = Math.max(1, Math.floor((bw - 24) / 28));
-      const startX = x + (bw - cols * 28 + 14) / 2;
-      for (let wy = by + 26; wy < 440 - 40; wy += 36) {
-        for (let c = 0; c < cols; c++) {
-          if (rng() < 0.12) continue;
-          roundRectPath(ctx, startX + c * 28, wy, 14, 18, 3);
-          ctx.fill();
-        }
+      for (const w of b.windows) {
+        roundRectPath(ctx, w.x, w.y, 14, 18, 3);
+        ctx.fill();
       }
       // Occasional rooftop detail.
-      if (rng() < 0.4 && bw > 110) {
+      if (b.roof) {
         ctx.fillStyle = hex(colors[(i + 1) % colors.length]);
-        ctx.fillRect(x + bw * 0.6, by - 26, 26, 26);
-        ctx.strokeRect(x + bw * 0.6 + 1.5, by - 24.5, 23, 25);
+        ctx.fillRect(b.roof.x, b.roof.y, b.roof.w, b.roof.h);
+        ctx.strokeRect(b.roof.x + 1.5, b.roof.y + 1.5, b.roof.w - 3, b.roof.h - 1);
       }
-      x += bw;
-      i++;
-    }
+    });
   });
 
   // Far sidewalk with joints and a curb at the bottom.

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { ART, ONLINE, PALETTE, REDUCED_MOTION, SCENES } from '../config';
+import { ART, ONLINE, PALETTE, REDUCED_MOTION, SCENES, XMAS } from '../config';
 import { audio } from '../audio/AudioEngine';
 import { t } from '../i18n';
 import { leaderboard, type Entry } from '../online/leaderboard';
@@ -7,6 +7,7 @@ import { fetchMilestones, playersLine } from '../online/players';
 import { logVisit } from '../online/visits';
 import { Milo } from '../objects/Milo';
 import { StreetWorld } from '../objects/StreetWorld';
+import { CHRISTMAS_SEASON, christmasOn } from '../systems/christmas';
 import { ENVIRONMENTS } from '../systems/environments';
 import { save } from '../systems/saveData';
 import { localDateKey } from '../systems/today';
@@ -15,7 +16,7 @@ import { IconButton } from '../ui/IconButton';
 import { bodyText, displayText } from '../ui/textStyles';
 import { askName, isNameDialogOpen } from '../ui/NameDialog';
 import { hex } from '../utils/color';
-import { BESTS_RESET, NAME_CHANGED } from './SettingsScene';
+import { BESTS_RESET, CHRISTMAS_CHANGED, NAME_CHANGED } from './SettingsScene';
 import type { LeaderboardData } from './LeaderboardScene';
 import { applyView } from '../ui/view';
 
@@ -32,6 +33,8 @@ export class HomeScene extends Phaser.Scene {
   private world!: StreetWorld;
   private milo!: Milo;
   private logo!: Phaser.GameObjects.Container;
+  /** "MERRY CHRISTMAS" ribbon on the logo (Christmas season only). */
+  private xmasLabel: Phaser.GameObjects.Container | null = null;
   private tagline!: Phaser.GameObjects.Container;
   private playButton!: Button;
   private bestText!: Phaser.GameObjects.Text;
@@ -64,6 +67,19 @@ export class HomeScene extends Phaser.Scene {
     const line1 = this.add.text(0, -58, 'DON’T SPILL', displayText(88)).setOrigin(0.5);
     const line2 = this.add.text(0, 40, 'THE COFFEE', displayText(88, PALETTE.cta)).setOrigin(0.5);
     this.logo = this.add.container(0, 0, [line1, line2]).setRotation(-0.04);
+    if (CHRISTMAS_SEASON) {
+      const label = this.add.text(0, 0, t('merryChristmas'), { ...bodyText(30, ART.white), fontStyle: '700' }).setOrigin(0.5);
+      const lw = label.width + 48;
+      const ribbon = this.add.graphics();
+      ribbon.fillStyle(ART.ink, 1);
+      ribbon.fillRoundedRect(-lw / 2, -24 + 5, lw, 48, 24);
+      ribbon.fillStyle(XMAS.red, 1);
+      ribbon.fillRoundedRect(-lw / 2, -24, lw, 48, 24);
+      ribbon.lineStyle(4, ART.ink, 1);
+      ribbon.strokeRoundedRect(-lw / 2, -24, lw, 48, 24);
+      this.xmasLabel = this.add.container(0, 0, [ribbon, label]).setRotation(0.05);
+      this.logo.add(this.xmasLabel);
+    }
     if (!REDUCED_MOTION) this.tweens.add({
       targets: this.logo,
       y: '+=10',
@@ -142,6 +158,8 @@ export class HomeScene extends Phaser.Scene {
     this.input.keyboard?.on('keydown-T', this.openBoard, this);
     this.events.on(BESTS_RESET, this.refreshBests, this);
     this.events.on(NAME_CHANGED, this.refreshTop, this);
+    this.events.on(CHRISTMAS_CHANGED, this.applyChristmas, this);
+    this.applyChristmas();
 
     this.layout();
     this.scale.on(Phaser.Scale.Events.RESIZE, this.layout, this);
@@ -153,6 +171,7 @@ export class HomeScene extends Phaser.Scene {
       this.input.keyboard?.off('keydown-T', this.openBoard, this);
       this.events.off(BESTS_RESET, this.refreshBests, this);
       this.events.off(NAME_CHANGED, this.refreshTop, this);
+      this.events.off(CHRISTMAS_CHANGED, this.applyChristmas, this);
       this.alive = false;
     });
 
@@ -170,6 +189,14 @@ export class HomeScene extends Phaser.Scene {
       void leaderboard.sync().then(() => this.refreshTop());
     }
     this.refreshTop();
+  }
+
+  /** Christmas look on or off (on create, and when Settings switches it). */
+  private applyChristmas(): void {
+    const on = christmasOn();
+    this.world.setChristmas(on);
+    this.milo.setChristmas(on);
+    this.xmasLabel?.setVisible(on);
   }
 
   /** Shows the last known player count, then asks the server once per page load. */
@@ -264,6 +291,8 @@ export class HomeScene extends Phaser.Scene {
     const headTop = this.world.groundY - 250;
     const logoY = Phaser.Math.Clamp(headTop * 0.42, 150, 330);
     this.logo.setPosition(w / 2, logoY);
+    // The ribbon sits on top of the logo, but never closer than 44 to the top edge.
+    this.xmasLabel?.setPosition(30, Math.max(-122, 44 - logoY));
     const taglineY = Math.min(logoY + 150, headTop - 30);
     this.tagline.setPosition(w / 2, taglineY);
     // Once the online #1 is known it takes the tagline's spot (tap it for the full board).

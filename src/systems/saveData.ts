@@ -103,6 +103,19 @@ export class SaveData {
     this.write('settings', value);
   }
 
+  /**
+   * The Christmas theme switch in Settings (since 1.7.0, src/systems/christmas.ts). Kept in its own
+   * key, so older saves and the sound settings stay exactly as they were; only an explicit OFF is
+   * stored as false, everything else reads as on.
+   */
+  get christmas(): boolean {
+    return this.read<unknown>('xmas', true) !== false;
+  }
+
+  set christmas(on: boolean) {
+    this.write('xmas', on);
+  }
+
   /** True once the player has finished at least one run (unlocks the pause button). */
   get playedOnce(): boolean {
     return this.read<unknown>('playedOnce', false) === true;

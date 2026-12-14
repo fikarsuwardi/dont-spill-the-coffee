@@ -3,6 +3,8 @@ import { ART, FULL_CUP_FRACTION, PALETTE } from '../config';
 import { coffeeShape, cupInterior, rippleSurface, type Pt } from '../art/coffeeSurface';
 import { CUP, innerHalfWidthAt } from '../art/cupGeometry';
 import { ORIGIN, TEX } from '../art/textures';
+import { XMAS_ORIGIN, XMAS_TEX } from '../art/christmasTextures';
+import { CHRISTMAS_SEASON, christmasOn } from '../systems/christmas';
 
 type Mood = 'happy' | 'worried' | 'shocked';
 
@@ -69,6 +71,8 @@ export class Milo extends Phaser.GameObjects.Container {
   private readonly coffee: Phaser.GameObjects.Graphics;
   private readonly steam: Phaser.GameObjects.Image[] = [];
   private readonly interior = cupInterior();
+  /** Santa hat, candy cane cup walls and lid trim (only made in the Christmas season). */
+  private readonly xmasParts: Phaser.GameObjects.Image[] = [];
 
   private running = false;
   private phase = 0;
@@ -121,6 +125,11 @@ export class Milo extends Phaser.GameObjects.Container {
       .image(-2, -14, TEX.miloHelmet)
       .setOrigin(ORIGIN.miloHelmet.x, ORIGIN.miloHelmet.y);
     this.headRig.add([head, cheek, this.eyes, this.mouth, helmet]);
+    if (CHRISTMAS_SEASON) {
+      const hat = scene.add.image(-2, -14, XMAS_TEX.hat).setOrigin(XMAS_ORIGIN.hat.x, XMAS_ORIGIN.hat.y);
+      this.headRig.add(hat);
+      this.xmasParts.push(hat);
+    }
 
     // Cup, pivoted at its base where Milo holds it.
     this.cupRig = scene.add.container(POSE.cup.x, POSE.cup.y);
@@ -132,6 +141,18 @@ export class Milo extends Phaser.GameObjects.Container {
       .image(0, -CUP.height + 3, TEX.cupLid)
       .setOrigin(ORIGIN.cupLid.x, ORIGIN.cupLid.y);
     this.cupRig.add([shell, this.coffee, lid]);
+    if (CHRISTMAS_SEASON) {
+      // The stripes cover only the cup walls (under the coffee), the trim sits on the lid band.
+      const stripes = scene.add
+        .image(0, 0, XMAS_TEX.cupStripes)
+        .setOrigin(ORIGIN.cupShell.x, ORIGIN.cupShell.y);
+      const trim = scene.add
+        .image(0, -CUP.height + 3, XMAS_TEX.lidTrim)
+        .setOrigin(ORIGIN.cupLid.x, ORIGIN.cupLid.y);
+      this.cupRig.addAt(stripes, 1);
+      this.cupRig.add(trim);
+      this.xmasParts.push(stripes, trim);
+    }
     for (let i = 0; i < 3; i++) {
       const puff = scene.add.image(-10 + i * 10, -CUP.height - 24, TEX.puff).setAlpha(0);
       this.steam.push(puff);
@@ -146,7 +167,14 @@ export class Milo extends Phaser.GameObjects.Container {
     this.drawCoffee(0, 0);
     this.setFace('happy', 0);
     this.startSteam();
+    this.setChristmas(christmasOn());
     scene.add.existing(this);
+  }
+
+  /** Christmas look on or off (Settings can switch it while Home shows him). */
+  setChristmas(on: boolean): this {
+    for (const part of this.xmasParts) part.setVisible(on);
+    return this;
   }
 
   /** Where Milo stands (feet). Motion offsets are added on top in `tick`. */

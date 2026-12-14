@@ -12,6 +12,7 @@ import { StreetWorld } from '../objects/StreetWorld';
 import { createObstacle } from '../objects/obstacles/createObstacle';
 import type { Obstacle, ObstacleCue, ObstacleHost } from '../objects/obstacles/Obstacle';
 import { BalanceInput } from '../systems/BalanceInput';
+import { christmasOn } from '../systems/christmas';
 import { Combo } from '../systems/combo';
 import { MILO_ZONES } from '../systems/contacts';
 import { localDateKey } from '../systems/today';
@@ -257,6 +258,7 @@ export class GameScene extends Phaser.Scene {
       })
       .setDepth(DEPTH.air);
     audio.duckMusic(false);
+    this.world.setChristmas(christmasOn());
     this.enterEnvironment(ENVIRONMENTS[0], true);
 
     if (DEBUG) this.createDebug();
