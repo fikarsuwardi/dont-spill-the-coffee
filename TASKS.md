@@ -276,6 +276,11 @@ The TODAY tab was always empty: it only held Daily Challenge scores, and from 25
   steady lights); no console errors
 - [ ] Not checked on a real phone yet
 
+## 1.7.1: no more one-year cache (owner approved 2026-12-23)
+
+- [x] `public/_headers` removed and build files moved from `assets/` to `app/`: a player who opened
+  the site seconds after a deploy could keep a blank page for a year (see README, Cloudflare Pages)
+
 ## Backlog (after 1.0)
 
 - Draw code textures at 2x for fully sharp art on high-DPI phones

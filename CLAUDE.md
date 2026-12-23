@@ -47,7 +47,7 @@
   `html-classic.itch.zone` (`src/online/itch.ts`). There the visit goes to the live
   `/api/visit` as a simple no-cors text POST with the version marked " itch", and the share link
   is the itch page. Reviews from itch are accepted by laporan-game. Update the itch upload (zip of
-  `dist/`, without `_headers`) after each release.
+  `dist/`) after each release.
 - Player reviews (owner request 2026-12-02): Settings has WRITE A REVIEW (EDIT REVIEW once sent)
   after the first run (`save.playedOnce`), nowhere else: no pop-ups, nothing on Game Over. It
   posts to the owner's private report `https://laporan-game.pages.dev/api/review` (its own project

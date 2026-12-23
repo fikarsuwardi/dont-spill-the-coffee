@@ -110,7 +110,7 @@ Visit log table: `wrangler d1 execute dstc-visits --remote --file=schema.sql` (a
 
 ```
 index.html            Page shell, viewport and touch settings
-public/               Copied as-is into dist/ (favicon, Cloudflare _headers)
+public/               Copied as-is into dist/ (favicon)
 functions/api/visit.ts  Cloudflare Pages Function: POST /api/visit into D1 (visit log)
 schema.sql            D1 table for the visit log
 wrangler.toml         Pages settings: output dir and the D1 binding
@@ -167,8 +167,11 @@ from `wrangler.toml`.
 | Build output directory | `dist` |
 | Node version | 22.11.0 (read from `.node-version`) |
 
-`public/_headers` gives hashed files in `/assets/` a one-year immutable cache; `index.html` is
-always revalidated, so a new deploy is picked up on the next visit.
+Every file is revalidated (the Cloudflare Pages default), so a new deploy is picked up on the next
+visit. Do not add a `_headers` file with `immutable` or a long `max-age`: for up to about 30 seconds
+after a deploy, Pages can answer a new JS file with `index.html` and status 200; the browser then
+keeps it for a year and the player sees a blank page (it happened in Rumah Terakhir on 2026-12-23).
+Since 1.7.1 that rule is gone and the build files moved from `assets/` to `app/`.
 
 Before a release, go through [PLAYTEST.md](PLAYTEST.md) on real devices.
 
